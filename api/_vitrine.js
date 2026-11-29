@@ -346,21 +346,85 @@ function quickAddHtml(fiche) {
   return `<button type="button" class="btn-add" data-quick-add="${escapeHtml(variant.reference)}" data-quick-max="${variant.maxOrderQuantity}" data-quick-name="${escapeHtml(label)}" aria-label="Ajouter au panier : ${escapeHtml(label)}">Ajouter au panier</button>`;
 }
 
+// Pastilles de coloris des cartes, pour tout modèle dont un axe est une couleur : axe nommé Couleur, Coloris ou Teinte,
+// ou portant une teinte transmise par le Manager. Une entrée par valeur de couleur, dans l'ordre des variantes, avec ce
+// que la carte affiche quand elle est choisie (photo, prix, remise, disponibilité, lien vers la fiche de ce coloris).
+const COLOR_AXIS_NAMES = new Set(["couleur", "couleurs", "coloris", "teinte", "color", "colour"]);
+const IN_STOCK_STATES = new Set(["in_stock", "low_stock"]);
+function axisKey(name) {
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function colorAxisIndex(variants) {
+  const axes = variants.length > 1 ? variantAxes(variants) : null;
+  if (!axes) return -1;
+  return axes.findIndex((axis, index) => COLOR_AXIS_NAMES.has(axisKey(axis)) || variants.some((variant) => variant.variantOptions[index].hex));
+}
+
+function tileColors(fiche, quickVariant) {
+  const index = colorAxisIndex(fiche.variants);
+  if (index < 0) return null;
+  const entries = [];
+  for (const variant of fiche.variants) {
+    const option = variant.variantOptions[index];
+    let entry = entries.find((candidate) => candidate.value === option.value);
+    if (!entry) entries.push(entry = { value: option.value, hex: null, variants: [] });
+    entry.variants.push(variant);
+    if (!entry.hex && option.hex) entry.hex = option.hex;
+  }
+  if (entries.length < 2) return null;
+  return entries.map(({ value, hex, variants }) => {
+    const preferred = variants.find((variant) => IN_STOCK_STATES.has(variant.state)) || variants[0];
+    const prices = variants.map((variant) => variant.publicPriceCents);
+    return {
+      value, hex, reference: preferred.reference,
+      photo: preferred.photos[0] || variants.find((variant) => variant.photos.length)?.photos[0] || fiche.photos[0] || null,
+      price: Math.min(...prices), priceFrom: new Set(prices).size > 1,
+      promo: tilePromo({ showcase: fiche.showcase, variants }),
+      state: AVAILABILITY_RANK.find((state) => variants.some((variant) => variant.state === state)),
+      inStock: variants.some((variant) => IN_STOCK_STATES.has(variant.state)),
+      quick: Boolean(quickVariant && variants.includes(quickVariant))
+    };
+  });
+}
+
+function tilePriceHtml(promo, price, priceFrom) {
+  return promoPriceHtml(promo, promo ? promo.priceCents : price, priceFrom);
+}
+
+function swatchesHtml(colors, selected) {
+  const buttons = colors.map((color) => {
+    const out = color.state === "out_of_stock" || color.state === "soon";
+    const name = `${color.value}${out ? " (rupture)" : ""}`;
+    const photo = color.photo ? ` data-photo="${escapeHtml(color.photo.url)}" data-photo-alt="${escapeHtml(color.photo.altText)}"${color.photo.width && color.photo.height ? ` data-photo-w="${color.photo.width}" data-photo-h="${color.photo.height}"` : ""}` : "";
+    return `<button type="button" class="tile-swatch${color.hex ? "" : " is-plain"}${out ? " is-out" : ""}"${color.hex ? ` style="--swatch:${color.hex}"` : ""} aria-pressed="${color === selected}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}"`
+      + ` data-swatch="${escapeHtml(color.value)}" data-href="/produits/${encodeURIComponent(color.reference)}/"${photo}`
+      + ` data-price="${escapeHtml(tilePriceHtml(color.promo, color.price, color.priceFrom))}" data-badge="${color.promo ? `−${color.promo.percent} %` : ""}"`
+      + ` data-until="${color.promo && color.promo.endsAt ? escapeHtml(promoUntilText(color.promo.endsAt)) : ""}" data-state="${color.state}" data-state-label="${escapeHtml(AVAILABILITY_LABELS[color.state])}" data-quick="${color.quick ? "1" : ""}"></button>`;
+  }).join("");
+  return `<div class="tile-colors" data-tile-colors><p class="tile-colors-count">${colors.length} coloris<span class="tile-colors-current" data-tile-color-name> · ${escapeHtml(selected.value)}</span></p>`
+    + `<div class="tile-swatches" role="group" aria-label="Coloris">${buttons}</div></div>`;
+}
+
 function ficheTile(fiche, order) {
-  const href = `/produits/${encodeURIComponent(fiche.slug)}/`;
-  const photo = fiche.photos[0];
+  const colors = tileColors(fiche, quickAddVariant(fiche));
+  const selected = colors ? colors.find((color) => color.inStock) || colors[0] : null;
+  const href = selected ? `/produits/${encodeURIComponent(selected.reference)}/` : `/produits/${encodeURIComponent(fiche.slug)}/`;
+  const photo = selected ? selected.photo : fiche.photos[0];
+  const promo = selected ? selected.promo : fiche.promo;
+  const quickAdd = selected && !selected.quick ? quickAddHtml(fiche).replace("<button ", "<button hidden ") : quickAddHtml(fiche);
   const recipe = fiche.recipe;
   const filterData = recipe && recipe.brand ? ` data-brand="${escapeHtml(recipe.brand)}"` : "";
   const profileData = recipe && profileTokens(recipe).length ? ` data-profile="${profileTokens(recipe).join(" ")}"` : "";
   const sortData = order === null ? "" : ` data-order="${order}" data-name="${escapeHtml(fiche.name)}" data-price="${fiche.price}"${fiche.publishedAt ? ` data-published="${escapeHtml(fiche.publishedAt)}"` : ""}`;
   const brand = recipe && recipe.brand && !fiche.name.toLocaleLowerCase("fr").startsWith(recipe.brand.toLocaleLowerCase("fr")) ? `<p class="tile-brand">${escapeHtml(recipe.brand)}</p>` : "";
-  return `<article class="product-tile"${filterData}${profileData}${sortData}><a class="product-tile-photo" href="${href}" tabindex="-1" aria-hidden="true">${photo ? photoHtml(photo, "") : `<span class="product-tile-placeholder">Photo à venir</span>`}${fiche.isNew ? '<span class="tile-badge">Nouveauté</span>' : ""}${tileBadgeHtml(fiche.offer)}${promoBadgeHtml(fiche.promo)}</a>`
-    + `<div class="product-tile-body">${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
-    + (fiche.showcase ? "" : `<p class="product-price">${promoPriceHtml(fiche.promo, fiche.promo ? fiche.promo.priceCents : fiche.price, fiche.priceFrom)}</p>`)
-    + (fiche.promo && fiche.promo.endsAt ? `<p class="tile-promo-until">${promoUntilText(fiche.promo.endsAt)}</p>` : "")
+  return `<article class="product-tile"${filterData}${profileData}${sortData}><a class="product-tile-photo" href="${href}" tabindex="-1" aria-hidden="true">${photo ? photoHtml(photo, "") : `<span class="product-tile-placeholder">Photo à venir</span>`}${fiche.isNew ? '<span class="tile-badge">Nouveauté</span>' : ""}${tileBadgeHtml(fiche.offer)}${selected ? `<span class="tile-promo" data-tile-promo${promo ? "" : " hidden"}>${promo ? `−${promo.percent} %` : ""}</span>` : promoBadgeHtml(promo)}</a>`
+    + `<div class="product-tile-body">${selected ? swatchesHtml(colors, selected) : ""}${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
+    + (fiche.showcase ? "" : `<p class="product-price"${selected ? " data-tile-price" : ""}>${selected ? tilePriceHtml(promo, selected.price, selected.priceFrom) : tilePriceHtml(promo, fiche.price, fiche.priceFrom)}</p>`)
+    + (selected ? `<p class="tile-promo-until" data-tile-until${promo && promo.endsAt ? "" : " hidden"}>${promo && promo.endsAt ? promoUntilText(promo.endsAt) : ""}</p>` : promo && promo.endsAt ? `<p class="tile-promo-until">${promoUntilText(promo.endsAt)}</p>` : "")
     + tileNoteHtml(fiche.offer)
-    + `<p class="availability availability-${fiche.state}">${AVAILABILITY_LABELS[fiche.state]}</p>`
-    + `<div class="tile-actions">${quickAddHtml(fiche)}<a class="btn-voir" href="${href}">Voir le produit</a></div><p class="tile-added" data-quick-status role="status" aria-live="polite"></p></div></article>`;
+    + `<p class="availability availability-${selected ? selected.state : fiche.state}"${selected ? " data-tile-availability" : ""}>${AVAILABILITY_LABELS[selected ? selected.state : fiche.state]}</p>`
+    + `<div class="tile-actions">${quickAdd}<a class="btn-voir" href="${href}">Voir le produit</a></div><p class="tile-added" data-quick-status role="status" aria-live="polite"></p></div></article>`;
 }
 
 function parcoursCard(item) {
@@ -394,7 +458,7 @@ function page({ title, description, canonical, body, robots, hero, scripts = "" 
 ${FACEBOOK_FAB}${BACK_TO_TOP}
 <script src="/assets/cart.js"></script>
 <script src="/assets/boutique-motion.js" defer></script>
-${scripts}${body.includes("data-quick-add") ? `${scripts.includes("/assets/product-cart.js") ? "" : '<script src="/assets/product-cart.js"></script>\n'}<script src="/assets/quick-add.js" defer></script>` : ""}
+${scripts}${body.includes("data-tile-colors") ? '<script src="/assets/tile-colors.js" defer></script>\n' : ""}${body.includes("data-quick-add") ? `${scripts.includes("/assets/product-cart.js") ? "" : '<script src="/assets/product-cart.js"></script>\n'}<script src="/assets/quick-add.js" defer></script>` : ""}
 </body>
 </html>
 `;

@@ -599,3 +599,17 @@
 .tile-added{height:1.3em;line-height:1.3;margin:6px 0 0;color:#2f7d4f;font-size:.8rem;font-weight:800}
 .tile-added[data-kind="warn"]{color:#a13a4b}
 .product-tile .cart-conflict{position:relative;z-index:2;margin-top:8px;font-size:.82rem}
+/* Pastilles de coloris des cartes : au-dessus du lien étiré de la carte, retour à la ligne, coloris actif cerclé d'or. */
+.tile-colors{position:relative;z-index:2;margin:0 0 8px}
+.tile-colors-count{margin:0 0 6px;color:#8a6628;font-size:.74rem;font-weight:800;letter-spacing:.04em}
+.tile-colors-current{color:var(--muted,#6f6259);font-weight:600;letter-spacing:0}
+.tile-swatches{display:flex;flex-wrap:wrap;gap:6px}
+.tile-swatch{position:relative;width:22px;height:22px;padding:0;border:1px solid rgba(60,40,30,.28);border-radius:50%;background:var(--swatch,var(--cream));box-shadow:inset 0 0 0 2px #fff;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.tile-swatch.is-plain{background:linear-gradient(135deg,var(--cream) 0 50%,var(--plate) 50% 100%);border-color:var(--gold)}
+.tile-swatch:hover{transform:scale(1.1)}
+.tile-swatch[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--gold)}
+.tile-swatch:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
+.tile-swatch.is-out{opacity:.55}
+.tile-swatch.is-out::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:#8d5a5a;transform:translateX(-50%) rotate(45deg)}
+.btn-add[hidden],.tile-promo[hidden],.tile-promo-until[hidden]{display:none}
+@media (max-width:560px){.tile-swatch{width:24px;height:24px}.tile-swatches{gap:8px}}

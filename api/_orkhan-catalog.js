@@ -21,6 +21,8 @@ const codeList = (value, allowed) => (Array.isArray(value) ? allowed.filter((cod
 const SHELVES = new Set(["ALIMENTATION", "SELLERIE", "IDENTIFICATION", "JOUETS", "ACCESSOIRES", "HYGIENE_SOINS"]);
 const AVAILABILITIES = new Set(["in_stock", "low_stock", "out_of_stock", "on_request"]);
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// Couleur de pastille d'un coloris (Manager), seule forme acceptée : « #rrggbb ».
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 function configuration(options = {}) {
   const baseUrl = options.baseUrl || process.env.ORKHAN_MANAGER_URL;
@@ -77,7 +79,7 @@ function publicProduct(raw) {
   const shelf = SHELVES.has(raw.shelf) ? raw.shelf : null;
   const variantGroup = typeof raw.variantGroup === "string" && raw.variantGroup.length <= 80 && SLUG.test(raw.variantGroup) ? raw.variantGroup : null;
   const variantOptions = variantGroup && Array.isArray(raw.variantOptions) && raw.variantOptions.length > 0 && raw.variantOptions.length <= 3
-    ? raw.variantOptions.map((option) => ({ axis: text(option?.axis, 60), value: text(option?.value, 60) })) : null;
+    ? raw.variantOptions.map((option) => ({ axis: text(option?.axis, 60), value: text(option?.value, 60), ...(typeof option?.hex === "string" && HEX_COLOR.test(option.hex) ? { hex: option.hex.toLowerCase() } : {}) })) : null;
   const validVariantOptions = variantOptions && variantOptions.every((option) => option.axis && option.value)
     && new Set(variantOptions.map((option) => option.axis)).size === variantOptions.length ? variantOptions : null;
   const photos = (Array.isArray(raw.photos) ? raw.photos : []).map((photo) => {
