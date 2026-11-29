@@ -1,14 +1,17 @@
-// Pastilles de coloris des cartes produits : un clic affiche la photo, le prix, la remise et la disponibilité du
-// coloris choisi, et fait pointer la carte vers la fiche de ce coloris (présélectionné à l'ouverture). Tout est préparé
-// par le serveur dans les attributs des pastilles ; l'ajout rapide garde sa règle (bouton seulement pour son coloris).
+// Choix de variante des cartes produits (pastilles de coloris, boutons de format, de taille ou de contenance) : un clic
+// affiche la photo, le prix, la remise et la disponibilité du choix, fait pointer la carte vers la fiche de ce choix
+// (présélectionné à l'ouverture) et règle l'ajout rapide sur sa référence exacte. Tout est préparé par le serveur dans
+// les attributs des boutons ; un choix non ajoutable en un clic masque le bouton (parcours par la fiche).
 (function tileColors() {
   "use strict";
 
-  function select(tile, swatch) {
-    tile.querySelectorAll(".tile-swatch").forEach((button) => button.setAttribute("aria-pressed", String(button === swatch)));
-    const data = swatch.dataset;
+  const CHOICES = ".tile-swatch, .tile-format";
+
+  function select(tile, choice) {
+    tile.querySelectorAll(CHOICES).forEach((button) => button.setAttribute("aria-pressed", String(button === choice)));
+    const data = choice.dataset;
     const name = tile.querySelector("[data-tile-color-name]");
-    if (name) name.textContent = ` · ${data.swatch}`;
+    if (name && data.swatch) name.textContent = ` · ${data.swatch}`;
     const image = tile.querySelector(".product-tile-photo img");
     if (image && data.photo && image.getAttribute("src") !== data.photo) {
       image.src = data.photo;
@@ -28,12 +31,23 @@
       availability.textContent = data.stateLabel;
     }
     const quick = tile.querySelector("[data-quick-add]");
-    if (quick) quick.hidden = !data.quick;
+    if (!quick) return;
+    if (data.quickRef && quick.dataset.quickAdd !== data.quickRef) {
+      quick.dataset.quickAdd = data.quickRef;
+      quick.dataset.quickMax = data.quickMax;
+      quick.dataset.quickName = data.quickName;
+      quick.setAttribute("aria-label", `Ajouter au panier : ${data.quickName}`);
+      quick.classList.remove("is-added");
+      tile.querySelectorAll(".cart-conflict").forEach((node) => node.remove());
+    }
+    const status = tile.querySelector("[data-quick-status]");
+    if (status) { status.textContent = ""; delete status.dataset.kind; }
+    quick.hidden = !data.quick;
   }
 
   document.addEventListener("click", (event) => {
-    const swatch = event.target.closest?.(".tile-swatch");
-    const tile = swatch?.closest(".product-tile");
-    if (tile) select(tile, swatch);
+    const choice = event.target.closest?.(CHOICES);
+    const tile = choice?.closest(".product-tile");
+    if (tile) select(tile, choice);
   });
 })();

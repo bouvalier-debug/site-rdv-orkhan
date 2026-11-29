@@ -26,7 +26,7 @@ function fakeButton(reference, max) {
   return { button, status };
 }
 
-test("éligibilité : produits simples, sur commande achetable, un seul format commandable ; jamais en rupture ni avec un choix", () => {
+test("éligibilité : produits simples, sur commande achetable, format affiché sur la carte ; jamais en rupture ni sans vente directe", () => {
   const fiches = vitrine.buildFiches([
     product("soopa"),
     product("sechoir", { onRequest: true, availability: "on_request", maxOrderQuantity: 2 }),
@@ -36,7 +36,7 @@ test("éligibilité : produits simples, sur commande achetable, un seul format c
     product("croq-2kg", { variantGroup: "croq", variantLabel: "2 kg" }), product("croq-10kg", { variantGroup: "croq", variantLabel: "10 kg", availability: "out_of_stock", maxOrderQuantity: 0 })
   ]);
   const bySlug = Object.fromEntries(fiches.map((fiche) => [fiche.slug, quickRef(fiche)]));
-  assert.deepEqual(bySlug, { soopa: "soopa", sechoir: "sechoir", vitrine: null, rupture: null, collier: null, croq: "croq-2kg" });
+  assert.deepEqual(bySlug, { soopa: "soopa", sechoir: "sechoir", vitrine: null, rupture: null, collier: "collier-m", croq: "croq-2kg" });
   const card = vitrine.ficheCard(fiches[0]);
   assert.match(card, /aria-label="Ajouter au panier : Produit soopa">Ajouter au panier<\/button><a class="btn-voir" href="\/produits\/soopa\/">Voir le produit<\/a>/);
   assert.match(card, /data-quick-status role="status" aria-live="polite"/);

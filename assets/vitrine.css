@@ -613,3 +613,12 @@
 .tile-swatch.is-out::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:#8d5a5a;transform:translateX(-50%) rotate(45deg)}
 .btn-add[hidden],.tile-promo[hidden],.tile-promo-until[hidden]{display:none}
 @media (max-width:560px){.tile-swatch{width:24px;height:24px}.tile-swatches{gap:8px}}
+/* Boutons de format des cartes (poids, conditionnement, taille, contenance) : compacts, retour à la ligne, choix actif
+   bordé de bordeaux ; format en rupture grisé et barré, toujours consultable. */
+.tile-format-list{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.tile-format{min-width:0;max-width:100%;min-height:30px;padding:4px 11px;border:1px solid var(--line,rgba(60,40,30,.22));border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere;cursor:pointer;transition:border-color .15s,color .15s,box-shadow .15s}
+.tile-format:hover{border-color:var(--wine)}
+.tile-format[aria-pressed="true"]{border-color:var(--wine);box-shadow:inset 0 0 0 1px var(--wine);color:var(--wine)}
+.tile-format:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+.tile-format.is-out{color:var(--muted,#6f6259);text-decoration:line-through;opacity:.75}
+@media (max-width:560px){.tile-format{min-height:36px;padding:6px 12px}.tile-format-list{gap:8px}}

@@ -41,14 +41,14 @@ test("une fiche par groupe de variantes, avec « À partir de », prix public un
 test("carte compacte : photo, nom, prix public unique, disponibilité, « Voir le produit » et ajout rapide sans choix préalable", () => {
   const [croquettes, laisse, panier] = vitrine.buildFiches(CATALOGUE.products);
   const card = vitrine.ficheCard(croquettes);
-  assert.match(card, /À partir de 14,90/);
+  assert.match(card, /<p class="product-price" data-tile-price>14,90/, "prix exact du format affiché");
   assert.doesNotMatch(card, /Prix Famille|Tarif Famille|12,90/);
   assert.match(card, /En stock/);
   assert.equal((card.match(/class="btn-voir"/g) || []).length, 1);
-  assert.match(card, /href="\/produits\/croquettes-test\/">Voir le produit<\/a>/);
-  // Un seul format commandable (l'autre est en rupture) : ajout rapide de ce format, sans formulaire ni description.
+  assert.match(card, /href="\/produits\/croquettes-test-2kg\/">Voir le produit<\/a>/);
+  // Format en stock affiché (l'autre est en rupture) : ajout rapide de ce format, sans formulaire ni description.
   assert.match(card, /<button type="button" class="btn-add" data-quick-add="croquettes-test-2kg" data-quick-max="[0-9]+"/);
-  assert.equal((card.match(/<button/g) || []).length, 1);
+  assert.equal((card.match(/class="btn-add"/g) || []).length, 1);
   assert.doesNotMatch(card, /<form|Sans céréales|Retrait gratuit/, "ni formulaire, ni description, ni badge de retrait (C1–C3)");
   assert.doesNotMatch(vitrine.ficheCard(panier), /data-quick-add/, "vitrine sur demande non achetable : pas d'ajout rapide");
   assert.match(vitrine.ficheCard(laisse), /Laisse &lt;cuir&gt;/);

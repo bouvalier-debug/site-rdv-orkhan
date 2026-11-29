@@ -346,13 +346,19 @@ function quickAddHtml(fiche) {
   return `<button type="button" class="btn-add" data-quick-add="${escapeHtml(variant.reference)}" data-quick-max="${variant.maxOrderQuantity}" data-quick-name="${escapeHtml(label)}" aria-label="Ajouter au panier : ${escapeHtml(label)}">Ajouter au panier</button>`;
 }
 
-// Pastilles de coloris des cartes, pour tout modèle dont un axe est une couleur : axe nommé Couleur, Coloris ou Teinte,
-// ou portant une teinte transmise par le Manager. Une entrée par valeur de couleur, dans l'ordre des variantes, avec ce
-// que la carte affiche quand elle est choisie (photo, prix, remise, disponibilité, lien vers la fiche de ce coloris).
+// Choix de variante sur les cartes. Pastilles de coloris pour tout modèle dont un axe est une couleur : axe nommé Couleur,
+// Coloris ou Teinte, ou portant une teinte transmise par le Manager. Petits boutons textuels pour un axe unique d'un
+// autre type (poids, conditionnement, taille, contenance…) ou, sans axe déclaré, pour les libellés des formats. Une
+// entrée par valeur, dans l'ordre des variantes, avec ce que la carte affiche quand elle est choisie (photo, prix, remise,
+// disponibilité, lien vers la fiche de ce choix, référence ajoutée au panier). Plusieurs axes sans couleur : pas de
+// sélecteur, le parcours reste celui de la fiche.
 const COLOR_AXIS_NAMES = new Set(["couleur", "couleurs", "coloris", "teinte", "color", "colour"]);
+const FORMAT_NOUNS = { taille: "tailles", tailles: "tailles", contenance: "contenances", contenances: "contenances" };
+const FORMAT_GROUP_LABELS = { formats: "Format", tailles: "Taille", contenances: "Contenance" };
 const IN_STOCK_STATES = new Set(["in_stock", "low_stock"]);
+const FORMAT_LABEL_MAX = 24;
 function axisKey(name) {
-  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
 function colorAxisIndex(variants) {
@@ -361,21 +367,23 @@ function colorAxisIndex(variants) {
   return axes.findIndex((axis, index) => COLOR_AXIS_NAMES.has(axisKey(axis)) || variants.some((variant) => variant.variantOptions[index].hex));
 }
 
-function tileColors(fiche, quickVariant) {
-  const index = colorAxisIndex(fiche.variants);
-  if (index < 0) return null;
-  const entries = [];
-  for (const variant of fiche.variants) {
-    const option = variant.variantOptions[index];
-    let entry = entries.find((candidate) => candidate.value === option.value);
-    if (!entry) entries.push(entry = { value: option.value, hex: null, variants: [] });
-    entry.variants.push(variant);
-    if (!entry.hex && option.hex) entry.hex = option.hex;
+// Variante ajoutable en un clic pour un choix : la seule de ce choix si elle est commandable, sinon la seule commandable
+// du modèle (règle d'origine, pour un coloris qui regroupe encore plusieurs tailles).
+function entryQuickVariant(fiche, variants, quickVariant) {
+  if (fiche.showcase) return null;
+  if (variants.length === 1) {
+    const [variant] = variants;
+    return variant.purchasable && QUICK_ADD_STATES.has(variant.state) && variant.maxOrderQuantity > 0 ? variant : null;
   }
-  if (entries.length < 2) return null;
-  return entries.map(({ value, hex, variants }) => {
+  return quickVariant && variants.includes(quickVariant) ? quickVariant : null;
+}
+
+function tileEntries(fiche, groups) {
+  const quickVariant = quickAddVariant(fiche);
+  return groups.map(({ value, hex = null, variants }) => {
     const preferred = variants.find((variant) => IN_STOCK_STATES.has(variant.state)) || variants[0];
     const prices = variants.map((variant) => variant.publicPriceCents);
+    const quick = entryQuickVariant(fiche, variants, quickVariant);
     return {
       value, hex, reference: preferred.reference,
       photo: preferred.photos[0] || variants.find((variant) => variant.photos.length)?.photos[0] || fiche.photos[0] || null,
@@ -383,43 +391,121 @@ function tileColors(fiche, quickVariant) {
       promo: tilePromo({ showcase: fiche.showcase, variants }),
       state: AVAILABILITY_RANK.find((state) => variants.some((variant) => variant.state === state)),
       inStock: variants.some((variant) => IN_STOCK_STATES.has(variant.state)),
-      quick: Boolean(quickVariant && variants.includes(quickVariant))
+      quick: quick ? { reference: quick.reference, max: quick.maxOrderQuantity, name: `${fiche.name} – ${quick.variantLabel || value}` } : null
     };
   });
+}
+
+function tileColors(fiche) {
+  const index = colorAxisIndex(fiche.variants);
+  if (index < 0) return null;
+  const groups = [];
+  for (const variant of fiche.variants) {
+    const option = variant.variantOptions[index];
+    let group = groups.find((candidate) => candidate.value === option.value);
+    if (!group) groups.push(group = { value: option.value, hex: null, variants: [] });
+    group.variants.push(variant);
+    if (!group.hex && option.hex) group.hex = option.hex;
+  }
+  return groups.length < 2 ? null : tileEntries(fiche, groups);
+}
+
+function tileFormats(fiche) {
+  const variants = fiche.variants;
+  if (variants.length < 2) return null;
+  const axes = variantAxes(variants);
+  let noun = "formats";
+  let values;
+  if (axes) {
+    if (axes.length !== 1) return null;
+    noun = FORMAT_NOUNS[axisKey(axes[0])] || noun;
+    values = variants.map((variant) => variant.variantOptions[0].value);
+  } else {
+    values = variants.map((variant) => (typeof variant.variantLabel === "string" ? variant.variantLabel.trim() : ""));
+    if (values.some((value) => !value)) return null;
+  }
+  if (new Set(values).size !== values.length || values.some((value) => value.length > FORMAT_LABEL_MAX)) return null;
+  return { noun, entries: tileEntries(fiche, variants.map((variant, index) => ({ value: values[index], variants: [variant] }))) };
+}
+
+// Poids ou volume lu dans le libellé (« 2,5 kg », « 500 ml »), pour préférer le plus petit conditionnement en stock ;
+// libellé illisible : le moins cher des formats en stock.
+const SIZE_UNITS = { g: 1, kg: 1000, ml: 1, cl: 10, l: 1000 };
+function formatSize(value) {
+  const match = /(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)(?![a-z])/i.exec(value);
+  return match ? Number(match[1].replace(",", ".")) * SIZE_UNITS[match[2].toLowerCase()] : null;
+}
+
+// Plus petit format en stock ; à défaut, plus petit format commandable (sur commande) ; à défaut, le premier.
+function defaultFormat(entries) {
+  const inStock = entries.filter((entry) => entry.inStock);
+  const pool = inStock.length ? inStock : entries.filter((entry) => entry.quick);
+  if (!pool.length) return entries[0];
+  const sizes = pool.map((entry) => formatSize(entry.value));
+  const key = sizes.every((size) => size !== null) ? (index) => sizes[index] : (index) => pool[index].price;
+  let best = 0;
+  pool.forEach((entry, index) => { if (key(index) < key(best)) best = index; });
+  return pool[best];
 }
 
 function tilePriceHtml(promo, price, priceFrom) {
   return promoPriceHtml(promo, promo ? promo.priceCents : price, priceFrom);
 }
 
+function choiceData(entry) {
+  const photo = entry.photo ? ` data-photo="${escapeHtml(entry.photo.url)}" data-photo-alt="${escapeHtml(entry.photo.altText)}"${entry.photo.width && entry.photo.height ? ` data-photo-w="${entry.photo.width}" data-photo-h="${entry.photo.height}"` : ""}` : "";
+  return ` data-href="/produits/${encodeURIComponent(entry.reference)}/"${photo}`
+    + ` data-price="${escapeHtml(tilePriceHtml(entry.promo, entry.price, entry.priceFrom))}" data-badge="${entry.promo ? `−${entry.promo.percent} %` : ""}"`
+    + ` data-until="${entry.promo && entry.promo.endsAt ? escapeHtml(promoUntilText(entry.promo.endsAt)) : ""}" data-state="${entry.state}" data-state-label="${escapeHtml(AVAILABILITY_LABELS[entry.state])}"`
+    + ` data-quick="${entry.quick ? "1" : ""}"${entry.quick ? ` data-quick-ref="${escapeHtml(entry.quick.reference)}" data-quick-max="${entry.quick.max}" data-quick-name="${escapeHtml(entry.quick.name)}"` : ""}`;
+}
+
+function isOut(entry) {
+  return entry.state === "out_of_stock" || entry.state === "soon";
+}
+
 function swatchesHtml(colors, selected) {
   const buttons = colors.map((color) => {
-    const out = color.state === "out_of_stock" || color.state === "soon";
-    const name = `${color.value}${out ? " (rupture)" : ""}`;
-    const photo = color.photo ? ` data-photo="${escapeHtml(color.photo.url)}" data-photo-alt="${escapeHtml(color.photo.altText)}"${color.photo.width && color.photo.height ? ` data-photo-w="${color.photo.width}" data-photo-h="${color.photo.height}"` : ""}` : "";
-    return `<button type="button" class="tile-swatch${color.hex ? "" : " is-plain"}${out ? " is-out" : ""}"${color.hex ? ` style="--swatch:${color.hex}"` : ""} aria-pressed="${color === selected}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}"`
-      + ` data-swatch="${escapeHtml(color.value)}" data-href="/produits/${encodeURIComponent(color.reference)}/"${photo}`
-      + ` data-price="${escapeHtml(tilePriceHtml(color.promo, color.price, color.priceFrom))}" data-badge="${color.promo ? `−${color.promo.percent} %` : ""}"`
-      + ` data-until="${color.promo && color.promo.endsAt ? escapeHtml(promoUntilText(color.promo.endsAt)) : ""}" data-state="${color.state}" data-state-label="${escapeHtml(AVAILABILITY_LABELS[color.state])}" data-quick="${color.quick ? "1" : ""}"></button>`;
+    const name = `${color.value}${isOut(color) ? " (rupture)" : ""}`;
+    return `<button type="button" class="tile-swatch${color.hex ? "" : " is-plain"}${isOut(color) ? " is-out" : ""}"${color.hex ? ` style="--swatch:${color.hex}"` : ""} aria-pressed="${color === selected}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}"`
+      + ` data-swatch="${escapeHtml(color.value)}"${choiceData(color)}></button>`;
   }).join("");
   return `<div class="tile-colors" data-tile-colors><p class="tile-colors-count">${colors.length} coloris<span class="tile-colors-current" data-tile-color-name> · ${escapeHtml(selected.value)}</span></p>`
     + `<div class="tile-swatches" role="group" aria-label="Coloris">${buttons}</div></div>`;
 }
 
+function formatsHtml(formats, selected) {
+  const buttons = formats.entries.map((entry) => {
+    const out = isOut(entry);
+    return `<button type="button" class="tile-format${out ? " is-out" : ""}" aria-pressed="${entry === selected}"${out ? ` title="${escapeHtml(`${entry.value} (rupture)`)}"` : ""}`
+      + ` data-format="${escapeHtml(entry.value)}"${choiceData(entry)}>${escapeHtml(entry.value)}${out ? '<span class="sr-only"> (rupture)</span>' : ""}</button>`;
+  }).join("");
+  return `<div class="tile-colors tile-formats" data-tile-colors><p class="tile-colors-count">${formats.entries.length} ${formats.noun} disponibles</p>`
+    + `<div class="tile-format-list" role="group" aria-label="${FORMAT_GROUP_LABELS[formats.noun]}">${buttons}</div></div>`;
+}
+
+function quickButtonHtml(quick, hidden) {
+  return `<button type="button" class="btn-add"${hidden ? " hidden" : ""} data-quick-add="${escapeHtml(quick.reference)}" data-quick-max="${quick.max}" data-quick-name="${escapeHtml(quick.name)}" aria-label="Ajouter au panier : ${escapeHtml(quick.name)}">Ajouter au panier</button>`;
+}
+
 function ficheTile(fiche, order) {
-  const colors = tileColors(fiche, quickAddVariant(fiche));
-  const selected = colors ? colors.find((color) => color.inStock) || colors[0] : null;
+  const colors = tileColors(fiche);
+  const formats = colors ? null : tileFormats(fiche);
+  const entries = colors || (formats ? formats.entries : null);
+  const selected = colors ? colors.find((color) => color.inStock) || colors[0] : formats ? defaultFormat(formats.entries) : null;
   const href = selected ? `/produits/${encodeURIComponent(selected.reference)}/` : `/produits/${encodeURIComponent(fiche.slug)}/`;
   const photo = selected ? selected.photo : fiche.photos[0];
   const promo = selected ? selected.promo : fiche.promo;
-  const quickAdd = selected && !selected.quick ? quickAddHtml(fiche).replace("<button ", "<button hidden ") : quickAddHtml(fiche);
+  // Avec un sélecteur, le bouton existe dès qu'un choix est ajoutable ; il suit le choix affiché (masqué sinon).
+  const firstQuick = entries ? selected.quick || entries.find((entry) => entry.quick)?.quick : null;
+  const quickAdd = entries ? (firstQuick ? quickButtonHtml(firstQuick, !selected.quick) : "") : quickAddHtml(fiche);
   const recipe = fiche.recipe;
   const filterData = recipe && recipe.brand ? ` data-brand="${escapeHtml(recipe.brand)}"` : "";
   const profileData = recipe && profileTokens(recipe).length ? ` data-profile="${profileTokens(recipe).join(" ")}"` : "";
   const sortData = order === null ? "" : ` data-order="${order}" data-name="${escapeHtml(fiche.name)}" data-price="${fiche.price}"${fiche.publishedAt ? ` data-published="${escapeHtml(fiche.publishedAt)}"` : ""}`;
   const brand = recipe && recipe.brand && !fiche.name.toLocaleLowerCase("fr").startsWith(recipe.brand.toLocaleLowerCase("fr")) ? `<p class="tile-brand">${escapeHtml(recipe.brand)}</p>` : "";
   return `<article class="product-tile"${filterData}${profileData}${sortData}><a class="product-tile-photo" href="${href}" tabindex="-1" aria-hidden="true">${photo ? photoHtml(photo, "") : `<span class="product-tile-placeholder">Photo à venir</span>`}${fiche.isNew ? '<span class="tile-badge">Nouveauté</span>' : ""}${tileBadgeHtml(fiche.offer)}${selected ? `<span class="tile-promo" data-tile-promo${promo ? "" : " hidden"}>${promo ? `−${promo.percent} %` : ""}</span>` : promoBadgeHtml(promo)}</a>`
-    + `<div class="product-tile-body">${selected ? swatchesHtml(colors, selected) : ""}${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
+    + `<div class="product-tile-body">${colors ? swatchesHtml(colors, selected) : formats ? formatsHtml(formats, selected) : ""}${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
     + (fiche.showcase ? "" : `<p class="product-price"${selected ? " data-tile-price" : ""}>${selected ? tilePriceHtml(promo, selected.price, selected.priceFrom) : tilePriceHtml(promo, fiche.price, fiche.priceFrom)}</p>`)
     + (selected ? `<p class="tile-promo-until" data-tile-until${promo && promo.endsAt ? "" : " hidden"}>${promo && promo.endsAt ? promoUntilText(promo.endsAt) : ""}</p>` : promo && promo.endsAt ? `<p class="tile-promo-until">${promoUntilText(promo.endsAt)}</p>` : "")
     + tileNoteHtml(fiche.offer)

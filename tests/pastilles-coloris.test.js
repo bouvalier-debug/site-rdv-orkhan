@@ -42,25 +42,3 @@ test("une carte à plusieurs coloris affiche toutes les pastilles, leur nombre e
   assert.match(html, /<script src="\/assets\/tile-colors.js" defer><\/script>/);
 });
 
-test("les produits sans axe de couleur gardent leur carte", () => {
-  const formats = ["250 ml", "500 ml"].map((value, index) => publicProduct({
-    ...base, name: "Lotion", variantGroup: "lotion", reference: `lotion-${index}`, variantLabel: value,
-    variantOptions: [{ axis: "Contenance", value }], photos: [photo(10 + index, "Lotion")]
-  }));
-  const html = tiles([...formats, publicProduct({ ...base, variantGroup: null, reference: "seul", name: "Coussin", photos: [] })]);
-  assert.doesNotMatch(html, /data-tile-colors|tile-colors\.js/);
-  assert.match(tileOf(html, "Lotion"), /href="\/produits\/lotion\/"/);
-});
-
-test("l'ajout rapide garde sa règle : visible seulement pour le seul coloris commandable", () => {
-  const html = tiles([
-    coloris("calming-gris", "Gris", "#8e8e8e", 1, { displayOrder: 1 }),
-    coloris("calming-rose", "Rose", "#f4a6c0", 2, { availability: "out_of_stock", maxOrderQuantity: 0, displayOrder: 2 })
-  ]);
-  const tile = tileOf(html, "Corbeille Calming");
-  assert.match(tile, /<button type="button" class="btn-add" data-quick-add="calming-gris"/);
-  assert.match(tile, /aria-label="Gris"[^>]*data-quick="1"/);
-  assert.match(tile, /aria-label="Rose \(rupture\)"[^>]*data-quick=""/);
-  const many = tileOf(tiles([coloris("calming-gris", "Gris", null, 1), coloris("calming-rose", "Rose", null, 2)]), "Corbeille Calming");
-  assert.doesNotMatch(many, /data-quick-add/);
-});
