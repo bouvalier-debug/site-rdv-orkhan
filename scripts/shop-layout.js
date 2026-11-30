@@ -32,4 +32,9 @@ const SHOP_HEADER = '<a class="shop-return-link" href="https://www.dynastiedorkh
   + '<a href="/promotions/">Promotions</a><a class="cart-nav-link" href="/panier/">Panier <span class="cart-badge" data-cart-count hidden>0</span></a></nav>'
   + '<script src="/assets/shop-menu.js" defer></script></header>';
 
-module.exports = { SHOP_FOOTER, FACEBOOK_FAB, BACK_TO_TOP, RAYONS, SHOP_HEADER };
+// Vercel Web Analytics (intégration HTML statique officielle) : script servi par Vercel sur le même domaine (CSP 'self'),
+// sans cookie. Seuls l'hôte et le chemin sont transmis : paramètres d'URL (session_id Stripe, codes, filtres) et ancre
+// sont retirés avant l'envoi. Repris à l'identique dans le <head> de chaque page (vérifié par tests/vercel-analytics.test.js).
+const VERCEL_ANALYTICS = '<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.va("beforeSend",function(e){try{var u=new URL(e.url);e.url=u.origin+u.pathname}catch(_){return null}return e});</script><script defer src="/_vercel/insights/script.js"></script>';
+
+module.exports = { SHOP_FOOTER, FACEBOOK_FAB, BACK_TO_TOP, RAYONS, SHOP_HEADER, VERCEL_ANALYTICS };

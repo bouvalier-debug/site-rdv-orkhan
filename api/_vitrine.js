@@ -4,7 +4,7 @@
 // partir du catalogue administré dans Orkhan Manager (déjà filtré par _orkhan-catalog.js). Aucune règle d'achat n'est
 // ajoutée ici : le panier, le devis et la commande recontrôlent prix, stock et disponibilité côté serveur.
 const { CATALOG_CONFIG, RED_DINGO_PRICE_CENTS } = require("./_catalog");
-const { BACK_TO_TOP, FACEBOOK_FAB, RAYONS, SHOP_FOOTER, SHOP_HEADER } = require("../scripts/shop-layout");
+const { BACK_TO_TOP, FACEBOOK_FAB, RAYONS, SHOP_FOOTER, SHOP_HEADER, VERCEL_ANALYTICS } = require("../scripts/shop-layout");
 const { RUBRIQUES, brandKey, cardsFor, fichesForCard, fichesOf, rubriqueByKey } = require("./_alimentation");
 const { familyRateOf, ficheOfferHtml, offerBannerHtml, offerForReference, offersAmong, runningOffers, tileBadgeHtml, tileNoteHtml, tileOffer } = require("./_offers");
 
@@ -533,6 +533,7 @@ function page({ title, description, canonical, body, robots, hero, scripts = "" 
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&amp;family=Manrope:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/orkhan-design.css">
   <link rel="stylesheet" href="/assets/vitrine.css">
+  ${VERCEL_ANALYTICS}
 </head>
 <body>
 <main class="vitrine">
