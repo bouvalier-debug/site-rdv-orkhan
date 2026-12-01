@@ -9,7 +9,7 @@ const { publicPricing } = require("../api/_cart-pricing");
 const { discountRows, giftAdjustments, offerProgressMessages } = require("../assets/cart");
 
 const NOW = Date.parse("2026-12-01T10:00:00.000Z");
-const base = { family: "CROQUETTES", purchasable: true, maxOrderQuantity: 5, shelf: "alimentation", subcategory: "croquettes", photos: [], variantGroup: "core-adult-large", name: "Wellness CORE Adult Large Breed" };
+const base = { family: "CROQUETTES", purchasable: true, maxOrderQuantity: 5, shelf: "ALIMENTATION", subcategory: "croquettes", photos: [], variantGroup: "core-adult-large", name: "Wellness CORE Adult Large Breed" };
 const standard = publicProduct({ ...base, reference: "core-10", variantLabel: "10 kg", publicPriceCents: 6290, weightGrams: 10000, availability: "in_stock", displayOrder: 1 });
 const promo = publicProduct({ ...base, reference: "core-10-2", variantLabel: "10 kg + 2 kg offerts", publicPriceCents: 6290, weightGrams: 12000, availability: "in_stock", displayOrder: 0, packagingBonus: "+2 kg offerts" });
 
@@ -140,4 +140,23 @@ test("rupture : une offre cadeau sans cadeau commandable, ou un pack dont un com
   const ids = (products) => runningOffers({ commercial, products }, NOW).map((offer) => offer.id);
   assert.deepEqual(ids([product("core-10", true), product("soopa", true), product("c", true), product("l1", false), product("l2", true)]), ["g", "b", "q"]);
   assert.deepEqual(ids([product("core-10", true), product("soopa", false), product("c", true), product("l1", false), product("l2", false)]), ["q"]);
+});
+
+test("prix à l'unité de mesure : €/kg depuis le poids réel (alimentation), €/L depuis la contenance (hygiène), rien ailleurs", () => {
+  const shelfBase = { purchasable: true, maxOrderQuantity: 3, photos: [], availability: "in_stock" };
+  const [fiche] = buildFiches([standard, promo], []);
+  const html = ficheCard(fiche);
+  assert.match(html, /data-format="10 kg \+ 2 kg offerts"[^>]*data-unit="soit 5,24\s€\/kg"/, "le sac bonus est calculé sur 12 kg");
+  assert.match(html, /data-format="10 kg"[^>]*data-unit="soit 6,29\s€\/kg"/);
+  assert.match(html, /<p class="unit-price" data-tile-unit>soit 5,24\s€\/kg<\/p>/);
+  const treats = publicProduct({ ...shelfBase, reference: "soopa", name: "Soopa – Bouchées – 50 g", family: "COLIS", publicPriceCents: 395, weightGrams: 50, shelf: "ALIMENTATION", subcategory: "friandises" });
+  assert.match(ficheCard(buildFiches([treats], [])[0]), /soit 79,00\s€\/kg/);
+  const shampoo = publicProduct({ ...shelfBase, reference: "sh", name: "Shampooing Abricot — 250 ml", family: "COLIS", publicPriceCents: 1590, shelf: "HYGIENE_SOINS", subcategory: "shampooings" });
+  assert.match(ficheCard(buildFiches([shampoo], [])[0]), /soit 63,60\s€\/L/);
+  const bonusShampoo = publicProduct({ ...shelfBase, reference: "sh2", name: "Shampooing", variantGroup: "sh", variantLabel: "500 ml + 100 ml offerts", family: "COLIS", publicPriceCents: 1800, shelf: "HYGIENE_SOINS" });
+  assert.match(renderFiche({ available: true, products: [bonusShampoo], commercial: null }, "sh2"), /data-fiche-unit>soit 30,00\s€\/L/);
+  const collar = publicProduct({ ...shelfBase, reference: "col", name: "Collier cuir — 45 cm", family: "COLIS", publicPriceCents: 2900, weightGrams: 80, shelf: "SELLERIE" });
+  assert.doesNotMatch(ficheCard(buildFiches([collar], [])[0]), /unit-price/);
+  const pack = publicProduct({ ...shelfBase, reference: "pk", name: "Pack chiot — Shampooing, brume", family: "COLIS", publicPriceCents: 4500, shelf: "HYGIENE_SOINS" });
+  assert.doesNotMatch(ficheCard(buildFiches([pack], [])[0]), /unit-price/, "sans contenance connue, pas de prix à l'unité");
 });

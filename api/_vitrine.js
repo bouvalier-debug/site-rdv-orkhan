@@ -253,6 +253,35 @@ function findFiche(fiches, slug) {
     || null;
 }
 
+// Prix à l'unité de mesure (arrêté du 16 novembre 1999 : aliments pour animaux domestiques, produits d'hygiène et
+// d'entretien préemballés). Alimentation : poids réel saisi dans le Manager (12 000 g pour un sac « 10 kg + 2 kg
+// offerts »). Hygiène et soins : contenance lue dans le libellé du format, sinon dans le nom (« 250 ml » ; « 500 ml +
+// 100 ml offerts » = 600 ml). Sans quantité connue, aucun prix à l'unité n'est affiché.
+const UNIT_QUANTITY = /(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)(?![a-z])/gi;
+const TO_BASE = { g: 1, kg: 1000, ml: 1, cl: 10, l: 1000 };
+function netQuantity(variant) {
+  if (!variant) return null;
+  if (variant.shelf === "ALIMENTATION") return Number.isSafeInteger(variant.weightGrams) && variant.weightGrams > 0 ? { amount: variant.weightGrams, unit: "kg" } : null;
+  if (variant.shelf !== "HYGIENE_SOINS") return null;
+  for (const text of [variant.variantLabel, variant.name]) {
+    const matches = typeof text === "string" ? [...text.matchAll(UNIT_QUANTITY)] : [];
+    if (!matches.length) continue;
+    const used = text.includes("+") ? matches : matches.slice(0, 1);
+    const units = new Set(used.map((match) => (/l$/i.test(match[2]) ? "L" : "kg")));
+    if (units.size !== 1) return null;
+    const amount = used.reduce((sum, match) => sum + Number(match[1].replace(",", ".")) * TO_BASE[match[2].toLowerCase()], 0);
+    return amount > 0 ? { amount, unit: [...units][0] } : null;
+  }
+  return null;
+}
+
+function unitPriceText(variant, priceCents = variant && variant.publicPriceCents) {
+  const quantity = netQuantity(variant);
+  if (!quantity || !Number.isSafeInteger(priceCents) || priceCents <= 0) return null;
+  const perUnit = Math.round((priceCents * 1000) / quantity.amount);
+  return `soit ${money(perUnit)}/${quantity.unit}`;
+}
+
 function priceText(cents, from) {
   return `${from ? "À partir de " : ""}${money(cents)}`;
 }
@@ -400,6 +429,7 @@ function tileEntries(fiche, groups) {
       price: Math.min(...prices), priceFrom: new Set(prices).size > 1,
       promo: tilePromo({ showcase: fiche.showcase, variants }),
       bonus: bonusOf(preferred),
+      unit: unitPriceText(preferred),
       state: AVAILABILITY_RANK.find((state) => variants.some((variant) => variant.state === state)),
       inStock: variants.some((variant) => IN_STOCK_STATES.has(variant.state)),
       quick: quick ? { reference: quick.reference, max: quick.maxOrderQuantity, name: `${fiche.name} – ${quick.variantLabel || value}` } : null
@@ -467,7 +497,7 @@ function choiceData(entry) {
   const photo = entry.photo ? ` data-photo="${escapeHtml(entry.photo.url)}" data-photo-alt="${escapeHtml(entry.photo.altText)}"${entry.photo.width && entry.photo.height ? ` data-photo-w="${entry.photo.width}" data-photo-h="${entry.photo.height}"` : ""}` : "";
   return ` data-href="/produits/${encodeURIComponent(entry.reference)}/"${photo}`
     + ` data-price="${escapeHtml(tilePriceHtml(entry.promo, entry.price, entry.priceFrom))}" data-badge="${entry.promo ? `−${entry.promo.percent} %` : ""}"`
-    + ` data-bonus="${entry.bonus ? escapeHtml(entry.bonus) : ""}" data-until="${entry.promo && entry.promo.endsAt ? escapeHtml(promoUntilText(entry.promo.endsAt)) : ""}" data-state="${entry.state}" data-state-label="${escapeHtml(AVAILABILITY_LABELS[entry.state])}"`
+    + ` data-bonus="${entry.bonus ? escapeHtml(entry.bonus) : ""}" data-unit="${entry.unit ? escapeHtml(entry.unit) : ""}" data-until="${entry.promo && entry.promo.endsAt ? escapeHtml(promoUntilText(entry.promo.endsAt)) : ""}" data-state="${entry.state}" data-state-label="${escapeHtml(AVAILABILITY_LABELS[entry.state])}"`
     + ` data-quick="${entry.quick ? "1" : ""}"${entry.quick ? ` data-quick-ref="${escapeHtml(entry.quick.reference)}" data-quick-max="${entry.quick.max}" data-quick-name="${escapeHtml(entry.quick.name)}"` : ""}`;
 }
 
@@ -518,6 +548,7 @@ function ficheTile(fiche, order) {
   return `<article class="product-tile"${filterData}${profileData}${sortData}><a class="product-tile-photo" href="${href}" tabindex="-1" aria-hidden="true">${photo ? photoHtml(photo, "") : `<span class="product-tile-placeholder">Photo à venir</span>`}${fiche.isNew ? '<span class="tile-badge">Nouveauté</span>' : ""}${tileBadgeHtml(fiche.offer)}${entries ? bonusBadgeHtml(selected.bonus, true) : bonusBadgeHtml(bonusOf(fiche.variants[0]), false)}${selected ? `<span class="tile-promo" data-tile-promo${promo ? "" : " hidden"}>${promo ? `−${promo.percent} %` : ""}</span>` : promoBadgeHtml(promo)}</a>`
     + `<div class="product-tile-body">${colors ? swatchesHtml(colors, selected) : formats ? formatsHtml(formats, selected) : ""}${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
     + (fiche.showcase ? "" : `<p class="product-price"${selected ? " data-tile-price" : ""}>${selected ? tilePriceHtml(promo, selected.price, selected.priceFrom) : tilePriceHtml(promo, fiche.price, fiche.priceFrom)}</p>`)
+    + (fiche.showcase ? "" : selected ? `<p class="unit-price" data-tile-unit${selected.unit ? "" : " hidden"}>${selected.unit ? escapeHtml(selected.unit) : ""}</p>` : fiche.variants.length === 1 && unitPriceText(fiche.variants[0]) ? `<p class="unit-price">${escapeHtml(unitPriceText(fiche.variants[0]))}</p>` : "")
     + (selected ? `<p class="tile-promo-until" data-tile-until${promo && promo.endsAt ? "" : " hidden"}>${promo && promo.endsAt ? promoUntilText(promo.endsAt) : ""}</p>` : promo && promo.endsAt ? `<p class="tile-promo-until">${promoUntilText(promo.endsAt)}</p>` : "")
     + tileNoteHtml(fiche.offer)
     + `<p class="availability availability-${selected ? selected.state : fiche.state}"${selected ? " data-tile-availability" : ""}>${AVAILABILITY_LABELS[selected ? selected.state : fiche.state]}</p>`
@@ -874,6 +905,8 @@ function renderFiche(catalogue, slug) {
     label: variant.variantLabel || variant.name,
     // Bonus de conditionnement de ce format, tant qu'il est disponible ; la pastille disparaît pour un format standard.
     bonus: bonusOf(variant),
+    // Prix à l'unité de mesure du format, calculé sur le prix effectivement affiché (remise ciblée comprise).
+    unitPrice: unitPriceText(variant),
     price: money(variant.publicPriceCents),
     rawPriceCents: variant.publicPriceCents,
     promo: variant.promotion ? { referencePriceCents: variant.promotion.referencePriceCents, referencePrice: money(variant.promotion.referencePriceCents), percent: variant.promotion.percent, until: variant.promotion.endsAt ? promoUntilText(variant.promotion.endsAt) : null } : null,
@@ -915,6 +948,7 @@ function renderFiche(catalogue, slug) {
   const body = `<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a>${rayon ? ` › <a href="/rayons/${rayon.slug}/">${rayon.label}</a>` : fiche.onRequest ? ' › <a href="/sur-demande/">Produits sur commande</a>' : ""} › <span>${escapeHtml(fiche.name)}</span></nav>`
     + `<article class="fiche" data-fiche><div class="fiche-media">${gallery}</div><div class="fiche-info">${kicker}<h1>${escapeHtml(fiche.name)}</h1>${choice}`
     + (fiche.showcase ? "" : `<p class="product-price fiche-price" data-fiche-price>${current.promo ? promoPriceHtml(current.promo, current.rawPriceCents) : current.price}</p><p class="fiche-promo-note" data-fiche-promo-note${current.promo ? "" : " hidden"}>${current.promo ? promoNoteText(current.promo) : ""}</p>`)
+    + (fiche.showcase || !variants.some((variant) => variant.unitPrice) ? "" : `<p class="unit-price fiche-unit-price" data-fiche-unit${current.unitPrice ? "" : " hidden"}>${current.unitPrice ? escapeHtml(current.unitPrice) : ""}</p>`)
     + (variants.some((variant) => variant.bonus) ? `<p class="fiche-bonus" data-fiche-bonus${current.bonus ? "" : " hidden"}><strong data-fiche-bonus-text>${current.bonus ? escapeHtml(current.bonus) : ""}</strong> <span>Quantité offerte dans ce conditionnement, au prix indiqué, dans la limite des stocks.</span></p>` : "")
     + ficheOffers
     + `<p class="availability availability-${current.state}" data-fiche-availability>${current.availability}</p>${purchase}`

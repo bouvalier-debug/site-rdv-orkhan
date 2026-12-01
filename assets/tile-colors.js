@@ -25,6 +25,8 @@
     if (badge) { badge.textContent = data.badge; badge.hidden = !data.badge; }
     const bonus = tile.querySelector("[data-tile-bonus]");
     if (bonus) { bonus.textContent = data.bonus || ""; bonus.hidden = !data.bonus; }
+    const unit = tile.querySelector("[data-tile-unit]");
+    if (unit) { unit.textContent = data.unit || ""; unit.hidden = !data.unit; }
     const until = tile.querySelector("[data-tile-until]");
     if (until) { until.textContent = data.until; until.hidden = !data.until; }
     const availability = tile.querySelector("[data-tile-availability]");

@@ -633,3 +633,8 @@
 .fiche-bonus[hidden]{display:none}
 @media (max-width:560px){.tile-bonus{left:7px;bottom:7px;font-size:.7rem;padding:4px 9px}}
 
+
+/* Prix à l'unité de mesure (€/kg, €/L), sous le prix. */
+.unit-price{margin:2px 0 0;color:var(--muted,#6b5f58);font-size:.8rem;font-weight:600}
+.unit-price[hidden]{display:none}
+.fiche-info>.fiche-unit-price{order:3;margin-top:4px;font-size:.9rem}
