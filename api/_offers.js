@@ -25,9 +25,20 @@ function familyRateOf(catalogue) {
   return familyRateText(catalogue && catalogue.commercial ? catalogue.commercial.familyDiscountBasisPoints : null);
 }
 
+// Une offre « produit offert » n'est annoncée que si au moins un cadeau est commandable ; un pack, que si chacun de ses
+// composants a au moins une référence commandable. Sans catalogue (produits absents), rien n'est écarté.
+function offerDeliverable(offer, available) {
+  if (!available) return true;
+  if (offer.kind === "GIFT") return (offer.giftReferences || []).some((reference) => available.has(reference));
+  if (offer.kind === "BUNDLE") return (offer.components || []).every((list) => list.some((reference) => available.has(reference)));
+  return true;
+}
+
 function runningOffers(catalogue, now = Date.now()) {
   const offers = catalogue && catalogue.commercial && Array.isArray(catalogue.commercial.offers) ? catalogue.commercial.offers : [];
-  return offers.filter((offer) => !offer.endsAt || Date.parse(offer.endsAt) > now);
+  const products = catalogue && Array.isArray(catalogue.products) && catalogue.products.length ? catalogue.products : null;
+  const available = products ? new Set(products.filter((product) => product.purchasable && product.maxOrderQuantity > 0).map((product) => product.reference)) : null;
+  return offers.filter((offer) => (!offer.endsAt || Date.parse(offer.endsAt) > now) && offerDeliverable(offer, available));
 }
 
 // Même règle que le Manager : une référence ne relève que de la première offre qui la contient.

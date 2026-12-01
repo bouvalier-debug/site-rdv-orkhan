@@ -128,3 +128,16 @@ test("panier : messages, boutons de cadeau, libellés de remise et retrait d'un 
   assert.deepEqual(giftAdjustments(items, { pricing: { lineFreeQuantities: [0, 2, 1] }, lines: [{}, {}, { giftOnly: true }] }), []);
   assert.deepEqual(giftAdjustments(items, { pricing: {} }), [], "devis sans détail : rien n'est retiré");
 });
+
+test("rupture : une offre cadeau sans cadeau commandable, ou un pack dont un composant est épuisé, n'est plus annoncée", () => {
+  const { runningOffers } = require("../api/_offers");
+  const commercial = publicCommercial({ offers: [
+    { id: "g", name: "Cadeau", kind: "GIFT", buyQuantity: 1, freeQuantity: 1, productReferences: ["core-10"], giftReferences: ["soopa"] },
+    { id: "b", name: "Pack", kind: "BUNDLE", buyQuantity: 1, freeQuantity: 0, discountPercent: 10, productReferences: ["c", "l1", "l2"], components: [["c"], ["l1", "l2"]] },
+    { id: "q", name: "X + Y", buyQuantity: 2, freeQuantity: 1, productReferences: ["core-10"] }
+  ] }, NOW);
+  const product = (reference, available) => ({ reference, purchasable: true, maxOrderQuantity: available ? 3 : 0 });
+  const ids = (products) => runningOffers({ commercial, products }, NOW).map((offer) => offer.id);
+  assert.deepEqual(ids([product("core-10", true), product("soopa", true), product("c", true), product("l1", false), product("l2", true)]), ["g", "b", "q"]);
+  assert.deepEqual(ids([product("core-10", true), product("soopa", false), product("c", true), product("l1", false), product("l2", false)]), ["q"]);
+});
