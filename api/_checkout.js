@@ -52,6 +52,8 @@ const MANAGER_ORDER_REFUSALS = {
   OUT_OF_STOCK: { error: "out_of_stock", status: 409 },
   PRODUCT_NOT_PURCHASABLE: { error: "product_not_purchasable", status: 409 },
   PRICE_MISMATCH: { error: "price_changed", status: 409 },
+  // Article réservé aux cadeaux qui n'est plus offert : le panier est recalculé (et le cadeau retiré).
+  GIFT_NOT_ELIGIBLE: { error: "price_changed", status: 409 },
   UNKNOWN_PRODUCT: { error: "unknown_product", status: 400 }
 };
 
@@ -101,8 +103,10 @@ function orderLines(lines) {
 // Lignes transmises à Stripe. Panier remisé (offre ou avantage Famille) : une seule ligne « Articles » au montant net,
 // sans coupon Stripe, pour que le montant payé soit exactement le total validé par le Manager ; la ligne « Livraison »
 // est ajoutée par l'adaptateur Stripe. Sans remise : lignes détaillées, comme avant.
+// Un article offert à prix public nul (échantillon réservé aux cadeaux) n'est jamais transmis seul à Stripe ; il reste
+// dans la commande du Manager, qui en réserve le stock.
 function stripeLines(lines, quote) {
-  if (!quote.discountCents) return lines;
+  if (!quote.discountCents) return lines.filter((line) => line.subtotalCents > 0);
   const net = quote.pricing.netSubtotalCents;
   return [{ productId: "articles", name: "Articles", quantity: 1, unitPriceCents: net, subtotalCents: net }];
 }

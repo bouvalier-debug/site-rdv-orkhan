@@ -23,6 +23,8 @@
     if (price) price.innerHTML = data.price;
     const badge = tile.querySelector("[data-tile-promo]");
     if (badge) { badge.textContent = data.badge; badge.hidden = !data.badge; }
+    const bonus = tile.querySelector("[data-tile-bonus]");
+    if (bonus) { bonus.textContent = data.bonus || ""; bonus.hidden = !data.bonus; }
     const until = tile.querySelector("[data-tile-until]");
     if (until) { until.textContent = data.until; until.hidden = !data.until; }
     const availability = tile.querySelector("[data-tile-availability]");

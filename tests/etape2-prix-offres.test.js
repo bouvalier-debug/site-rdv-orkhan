@@ -130,7 +130,7 @@ test("activation, désactivation et expiration : la Boutique suit l'état publi�
   // Champs invalides ignorés (liste blanche), offre sans référence écartée.
   const parsed = publicCommercial({ familyDiscountBasisPoints: 99999, offers: [{ id: "x", name: "X", buyQuantity: 2, freeQuantity: 1, productReferences: [] }, { ...MANAGER_OFFERS[0], secret: "s" }] }, NOW);
   assert.equal(parsed.familyDiscountBasisPoints, null);
-  assert.deepEqual(Object.keys(parsed.offers[0]).sort(), ["buyQuantity", "endsAt", "freeQuantity", "id", "lotPriceCents", "lotQuantity", "name", "productReferences"]);
+  assert.deepEqual(Object.keys(parsed.offers[0]).sort(), ["buyQuantity", "components", "discountCents", "discountPercent", "endsAt", "freeQuantity", "giftReferences", "id", "kind", "lotPriceCents", "lotQuantity", "maxPerOrder", "name", "productReferences"]);
   assert.equal(publicCommercial(undefined), null);
 });
 

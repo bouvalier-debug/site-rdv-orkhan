@@ -56,11 +56,23 @@ async function quoteCartRequest(input, options = {}) {
   // Étape 2 : offres en cours et avantage Famille global, calculés par le Manager.
   const priced = await (options.applyCommercialPricing || applyCommercialPricing)(result.quote, eligibility.familyEligible, options);
   if (priced.error) return priced;
-  return { ...result, quote: { ...priced.quote, lines: priced.quote.lines.map((line) => {
+  // Offres « produit offert » : cadeaux proposés au panier (achetables et en stock), avec leur nom d'affichage.
+  const pricing = priced.quote.pricing && Array.isArray(priced.quote.pricing.offers) ? {
+    ...priced.quote.pricing,
+    offers: priced.quote.pricing.offers.map(({ giftReferences = [], ...offer }) => {
+      if (offer.kind !== "GIFT") return offer;
+      const giftChoices = giftReferences.map((reference) => catalogue.catalog && catalogue.catalog.get(reference))
+        .filter((product) => product && product.purchasable && product.maxOrderQuantity > 0)
+        .slice(0, 6)
+        .map((product) => ({ productId: product.id, name: product.variantGroup ? displayVariantName(product) : product.name }));
+      return { ...offer, giftChoices };
+    })
+  } : priced.quote.pricing;
+  return { ...result, quote: { ...priced.quote, ...(pricing ? { pricing } : {}), lines: priced.quote.lines.map((line) => {
     const display = lineDisplay(line, catalogue.catalog);
     const product = catalogue.catalog && catalogue.catalog.get(line.productId);
     const displayName = product?.variantGroup ? displayVariantName(product) : line.name;
-    return { ...line, ...(displayName !== line.name ? { displayName } : {}), ...display };
+    return { ...line, ...(displayName !== line.name ? { displayName } : {}), ...(product && product.giftOnly ? { giftOnly: true } : {}), ...display };
   }) } };
 }
 

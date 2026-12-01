@@ -62,7 +62,7 @@
     const lineId = typeof value.lineId === "string" ? value.lineId.trim() : "";
     if (!productId || !lineId || !validQuantity(value.quantity)) return null;
     const options = safeOptionValue(value.options || {});
-    return { lineId, productId, quantity: value.quantity, ...(Object.keys(options).length ? { options } : {}) };
+    return { lineId, productId, quantity: value.quantity, ...(Object.keys(options).length ? { options } : {}), ...(value.gift === true ? { gift: true } : {}) };
   }
 
   function validStoredDate(value, maximumAgeDays, now = Date.now()) {
@@ -110,7 +110,7 @@
     if (!pricing) return [];
     const rows = (pricing.offers || []).filter((offer) => offer.discountCents > 0).map((offer) => ({
       kind: "offer",
-      label: `${offer.name} (${offer.buyQuantity} + ${offer.freeQuantity} offert${offer.freeQuantity > 1 ? "s" : ""})`,
+      label: offerDiscountLabel(offer),
       amountCents: offer.discountCents
     }));
     if (pricing.family && pricing.family.discountCents > 0) {
@@ -119,12 +119,50 @@
     return rows;
   }
 
+  function offerDiscountLabel(offer) {
+    if (offer.kind === "GIFT") return `${offer.name} (cadeau offert)`;
+    if (offer.kind === "BUNDLE") return `${offer.name} (pack${offer.packs > 1 ? ` ×${offer.packs}` : ""}${offer.discountPercent ? ` −${offer.discountPercent}\u00a0%` : ""})`;
+    if (offer.discountPercent) return `${offer.name} (${offer.buyQuantity} + ${offer.freeQuantity} à −${offer.discountPercent}\u00a0%)`;
+    return `${offer.name} (${offer.buyQuantity} + ${offer.freeQuantity} offert${offer.freeQuantity > 1 ? "s" : ""})`;
+  }
+
+  // Message d'une offre « produit offert » ou d'un pack ; choices : cadeaux à ajouter en un clic.
+  function newOfferMessage(offer) {
+    const parts = [];
+    if (offer.kind === "GIFT") {
+      if (offer.freeItems > 0) parts.push(`${plural(offer.freeItems, "cadeau")} offert${offer.freeItems > 1 ? "s" : ""}`);
+      if (offer.giftsAvailable > 0) parts.push(offer.giftChoices && offer.giftChoices.length ? `choisissez ${offer.giftsAvailable > 1 ? `vos ${offer.giftsAvailable} cadeaux` : "votre cadeau"} ci-dessous, il sera offert` : "le cadeau n’est plus disponible pour le moment");
+      else if (offer.missingForNextFree > 0) parts.push(`ajoutez encore ${plural(offer.missingForNextFree, "produit")} de l’offre pour ${offer.freeItems > 0 ? "un cadeau de plus" : "obtenir votre cadeau"}`);
+      const text = parts.join(" ; ");
+      return { name: offer.name, text: `${text.charAt(0).toUpperCase()}${text.slice(1)}.`, complete: offer.freeItems > 0 && !offer.giftsAvailable && !offer.missingForNextFree, choices: offer.giftsAvailable > 0 ? (offer.giftChoices || []) : [] };
+    }
+    if (offer.packs > 0) parts.push(`${plural(offer.packs, "pack")} complet${offer.packs > 1 ? "s" : ""} : remise appliquée`);
+    if (offer.missingForNextFree > 0) parts.push(`ajoutez encore ${plural(offer.missingForNextFree, "produit")} du pack pour ${offer.packs > 0 ? "un pack de plus" : "bénéficier de la remise"}`);
+    const text = parts.join(" ; ");
+    return { name: offer.name, text: `${text.charAt(0).toUpperCase()}${text.slice(1)}.`, complete: offer.packs > 0 && !offer.missingForNextFree, choices: [] };
+  }
+
+  // Cadeaux à réduire ou retirer : ligne ajoutée comme cadeau, ou article réservé aux cadeaux, dont le devis du Manager
+  // n'offre plus toutes les unités (condition d'achat retirée, plafond, offre terminée). Renvoie [{ lineId, quantity }],
+  // quantity = unités encore offertes (0 = retirer la ligne).
+  function giftAdjustments(items, quote) {
+    const free = quote && quote.pricing && Array.isArray(quote.pricing.lineFreeQuantities) ? quote.pricing.lineFreeQuantities : null;
+    if (!free || free.length !== items.length) return [];
+    return items.flatMap((item, index) => {
+      const giftLine = item.gift === true || (quote.lines && quote.lines[index] && quote.lines[index].giftOnly === true);
+      const covered = Number.isInteger(free[index]) ? free[index] : 0;
+      return giftLine && covered < item.quantity ? [{ lineId: item.lineId, quantity: covered }] : [];
+    });
+  }
+
   // Progression de chaque offre présente au panier : produits offerts et produits manquants pour le prochain.
   function offerProgressMessages(quote) {
     const offers = (quote && quote.pricing && quote.pricing.offers) || [];
     return offers.map((offer) => {
-      const offered = offer.freeItems > 0 ? `${plural(offer.freeItems, "produit")} offert${offer.freeItems > 1 ? "s" : ""}` : "";
-      const next = offer.freeItems > 0 ? "en obtenir un de plus" : `en obtenir ${offer.freeQuantity} offert${offer.freeQuantity > 1 ? "s" : ""}`;
+      if (offer.kind === "GIFT" || offer.kind === "BUNDLE") return newOfferMessage(offer);
+      const word = offer.discountPercent ? "remisé" : "offert";
+      const offered = offer.freeItems > 0 ? `${plural(offer.freeItems, "produit")} ${word}${offer.freeItems > 1 ? "s" : ""}` : "";
+      const next = offer.freeItems > 0 ? "en obtenir un de plus" : `en obtenir ${offer.freeQuantity} ${word}${offer.freeQuantity > 1 ? "s" : ""}`;
       const missing = offer.missingForNextFree > 0 ? `ajoutez encore ${plural(offer.missingForNextFree, "produit")} de l’offre pour ${next}` : "";
       const text = [offered, missing].filter(Boolean).join(" ; ");
       return { name: offer.name, text: `${text.charAt(0).toUpperCase()}${text.slice(1)}.`, complete: offer.freeItems > 0 && !missing };
@@ -202,7 +240,8 @@
         lineId: typeof input?.lineId === "string" ? input.lineId : idFactory(),
         productId: input?.productId,
         quantity: input?.quantity === undefined ? 1 : input.quantity,
-        options: input?.options
+        options: input?.options,
+        gift: input?.gift === true
       });
       if (!sanitized) throw new TypeError("invalid_cart_line");
       const legacyLine = extractLegacyFamilyChip([sanitized]);
@@ -687,7 +726,19 @@
       return autoSelected;
     }
 
+    function trimUnpaidGifts(items, quote) {
+      const adjustments = giftAdjustments(items, quote);
+      adjustments.forEach(({ lineId, quantity }) => { if (quantity > 0) store.updateQuantity(lineId, quantity); else store.remove(lineId); });
+      return adjustments.length > 0;
+    }
+
     function renderResult(items, result) {
+      if (trimUnpaidGifts(items, result?.quote)) {
+        statusNode.hidden = false;
+        statusNode.textContent = "Un cadeau a été retiré du panier : la condition d’achat de l’offre n’est plus remplie.";
+        refresh();
+        return;
+      }
       lastResult = result;
       const quote = result?.quote;
       renderLines(items, quote, "failed");
@@ -773,6 +824,16 @@
         offersNode.replaceChildren(...messages.map((message) => {
           const node = element(document, "p", `cart-offer${message.complete ? " cart-offer--complete" : ""}`);
           node.append(element(document, "strong", "", message.name), element(document, "span", "", message.text));
+          if (message.choices && message.choices.length) {
+            const choices = element(document, "div", "cart-gift-choices");
+            message.choices.forEach((choice) => {
+              const button = element(document, "button", "", `Ajouter : ${choice.name}`);
+              button.type = "button";
+              button.dataset.addGift = choice.productId;
+              choices.append(button);
+            });
+            node.append(choices);
+          }
           return node;
         }));
         offersNode.hidden = !messages.length;
@@ -897,6 +958,18 @@
       }
     });
 
+    if (offersNode) {
+      offersNode.addEventListener("click", (event) => {
+        const button = event.target.closest?.("[data-add-gift]");
+        if (!button) return;
+        button.disabled = true;
+        const existing = store.getItems().find((item) => item.productId === button.dataset.addGift && item.gift === true);
+        if (existing) store.updateQuantity(existing.lineId, Math.min(existing.quantity + 1, MAX_QUANTITY));
+        else store.add({ productId: button.dataset.addGift, quantity: 1, gift: true });
+        refresh();
+      });
+    }
+
     store.subscribe(() => updateCounters(document, store.count()));
     restoreCustomer();
     if (options.deferInitialQuote) {
@@ -1014,6 +1087,7 @@
     lineDisplayOf,
     familyRateText,
     offerProgressMessages,
+    giftAdjustments,
     checkoutCancelMessage,
     handleCheckoutCancel,
     hasSignedCheckoutCancel,

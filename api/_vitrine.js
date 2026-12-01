@@ -152,6 +152,16 @@ function promoNoteText(promo) {
   return `Prix de référence : prix le plus bas des 30 derniers jours.${promo.until ? ` ${promo.until}.` : ""}`;
 }
 
+// Bonus de conditionnement (« +2 kg offerts ») d'une variante encore vendable ; une variante épuisée ne l'annonce plus.
+function bonusOf(variant) {
+  return variant && variant.packagingBonus && variant.state !== "out_of_stock" && variant.state !== "soon" ? variant.packagingBonus : null;
+}
+
+function bonusBadgeHtml(bonus, dynamic) {
+  if (!bonus && !dynamic) return "";
+  return `<span class="tile-bonus"${dynamic ? " data-tile-bonus" : ""}${bonus ? "" : " hidden"}>${bonus ? escapeHtml(bonus) : ""}</span>`;
+}
+
 function promoBadgeHtml(promo) {
   return promo ? `<span class="tile-promo">−${promo.percent} %</span>` : "";
 }
@@ -389,6 +399,7 @@ function tileEntries(fiche, groups) {
       photo: preferred.photos[0] || variants.find((variant) => variant.photos.length)?.photos[0] || fiche.photos[0] || null,
       price: Math.min(...prices), priceFrom: new Set(prices).size > 1,
       promo: tilePromo({ showcase: fiche.showcase, variants }),
+      bonus: bonusOf(preferred),
       state: AVAILABILITY_RANK.find((state) => variants.some((variant) => variant.state === state)),
       inStock: variants.some((variant) => IN_STOCK_STATES.has(variant.state)),
       quick: quick ? { reference: quick.reference, max: quick.maxOrderQuantity, name: `${fiche.name} – ${quick.variantLabel || value}` } : null
@@ -456,7 +467,7 @@ function choiceData(entry) {
   const photo = entry.photo ? ` data-photo="${escapeHtml(entry.photo.url)}" data-photo-alt="${escapeHtml(entry.photo.altText)}"${entry.photo.width && entry.photo.height ? ` data-photo-w="${entry.photo.width}" data-photo-h="${entry.photo.height}"` : ""}` : "";
   return ` data-href="/produits/${encodeURIComponent(entry.reference)}/"${photo}`
     + ` data-price="${escapeHtml(tilePriceHtml(entry.promo, entry.price, entry.priceFrom))}" data-badge="${entry.promo ? `−${entry.promo.percent} %` : ""}"`
-    + ` data-until="${entry.promo && entry.promo.endsAt ? escapeHtml(promoUntilText(entry.promo.endsAt)) : ""}" data-state="${entry.state}" data-state-label="${escapeHtml(AVAILABILITY_LABELS[entry.state])}"`
+    + ` data-bonus="${entry.bonus ? escapeHtml(entry.bonus) : ""}" data-until="${entry.promo && entry.promo.endsAt ? escapeHtml(promoUntilText(entry.promo.endsAt)) : ""}" data-state="${entry.state}" data-state-label="${escapeHtml(AVAILABILITY_LABELS[entry.state])}"`
     + ` data-quick="${entry.quick ? "1" : ""}"${entry.quick ? ` data-quick-ref="${escapeHtml(entry.quick.reference)}" data-quick-max="${entry.quick.max}" data-quick-name="${escapeHtml(entry.quick.name)}"` : ""}`;
 }
 
@@ -504,7 +515,7 @@ function ficheTile(fiche, order) {
   const profileData = recipe && profileTokens(recipe).length ? ` data-profile="${profileTokens(recipe).join(" ")}"` : "";
   const sortData = order === null ? "" : ` data-order="${order}" data-name="${escapeHtml(fiche.name)}" data-price="${fiche.price}"${fiche.publishedAt ? ` data-published="${escapeHtml(fiche.publishedAt)}"` : ""}`;
   const brand = recipe && recipe.brand && !fiche.name.toLocaleLowerCase("fr").startsWith(recipe.brand.toLocaleLowerCase("fr")) ? `<p class="tile-brand">${escapeHtml(recipe.brand)}</p>` : "";
-  return `<article class="product-tile"${filterData}${profileData}${sortData}><a class="product-tile-photo" href="${href}" tabindex="-1" aria-hidden="true">${photo ? photoHtml(photo, "") : `<span class="product-tile-placeholder">Photo à venir</span>`}${fiche.isNew ? '<span class="tile-badge">Nouveauté</span>' : ""}${tileBadgeHtml(fiche.offer)}${selected ? `<span class="tile-promo" data-tile-promo${promo ? "" : " hidden"}>${promo ? `−${promo.percent} %` : ""}</span>` : promoBadgeHtml(promo)}</a>`
+  return `<article class="product-tile"${filterData}${profileData}${sortData}><a class="product-tile-photo" href="${href}" tabindex="-1" aria-hidden="true">${photo ? photoHtml(photo, "") : `<span class="product-tile-placeholder">Photo à venir</span>`}${fiche.isNew ? '<span class="tile-badge">Nouveauté</span>' : ""}${tileBadgeHtml(fiche.offer)}${entries ? bonusBadgeHtml(selected.bonus, true) : bonusBadgeHtml(bonusOf(fiche.variants[0]), false)}${selected ? `<span class="tile-promo" data-tile-promo${promo ? "" : " hidden"}>${promo ? `−${promo.percent} %` : ""}</span>` : promoBadgeHtml(promo)}</a>`
     + `<div class="product-tile-body">${colors ? swatchesHtml(colors, selected) : formats ? formatsHtml(formats, selected) : ""}${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
     + (fiche.showcase ? "" : `<p class="product-price"${selected ? " data-tile-price" : ""}>${selected ? tilePriceHtml(promo, selected.price, selected.priceFrom) : tilePriceHtml(promo, fiche.price, fiche.priceFrom)}</p>`)
     + (selected ? `<p class="tile-promo-until" data-tile-until${promo && promo.endsAt ? "" : " hidden"}>${promo && promo.endsAt ? promoUntilText(promo.endsAt) : ""}</p>` : promo && promo.endsAt ? `<p class="tile-promo-until">${promoUntilText(promo.endsAt)}</p>` : "")
@@ -700,7 +711,8 @@ function renderAccueil(catalogue) {
 // Onglet Promotions : mêmes cartes, articles avec remise ciblée ou offre X + Y en cours ; message si aucune.
 function renderPromotions(catalogue) {
   if (!catalogue.available) return null;
-  const items = catalogueFiches(catalogue).filter((fiche) => !fiche.showcase && (fiche.promo || fiche.offer));
+  // Remises, offres et conditionnements avec bonus encore disponibles.
+  const items = catalogueFiches(catalogue).filter((fiche) => !fiche.showcase && (fiche.promo || fiche.offer || fiche.variants.some(bonusOf)));
   return page({
     title: "Promotions | Boutique Dynastie d'Orkhan",
     description: "Les remises et offres en cours à la boutique de l'Élevage de la Dynastie d'Orkhan.",
@@ -860,6 +872,8 @@ function renderFiche(catalogue, slug) {
   const variants = fiche.variants.map((variant) => ({
     reference: variant.reference,
     label: variant.variantLabel || variant.name,
+    // Bonus de conditionnement de ce format, tant qu'il est disponible ; la pastille disparaît pour un format standard.
+    bonus: bonusOf(variant),
     price: money(variant.publicPriceCents),
     rawPriceCents: variant.publicPriceCents,
     promo: variant.promotion ? { referencePriceCents: variant.promotion.referencePriceCents, referencePrice: money(variant.promotion.referencePriceCents), percent: variant.promotion.percent, until: variant.promotion.endsAt ? promoUntilText(variant.promotion.endsAt) : null } : null,
@@ -875,13 +889,16 @@ function renderFiche(catalogue, slug) {
   }));
   const current = variants.find((variant) => variant.reference === selected.reference);
   const photos = current.photos;
-  const promoBadgePlaceholder = `<span class="tile-promo" data-fiche-promo-badge${current.promo ? "" : " hidden"}>${current.promo ? `−${current.promo.percent} %` : ""}</span>`;
+  const promoBadgePlaceholder = `<span class="tile-promo" data-fiche-promo-badge${current.promo ? "" : " hidden"}>${current.promo ? `−${current.promo.percent} %` : ""}</span>`
+    + (variants.some((variant) => variant.bonus) ? `<span class="tile-bonus fiche-bonus-badge" data-fiche-bonus-badge${current.bonus ? "" : " hidden"}>${current.bonus ? escapeHtml(current.bonus) : ""}</span>` : "");
+  // Noms des produits du catalogue (cadeaux, composants d'un pack) pour les encarts d'offre.
+  const productNames = new Map(catalogue.products.map((product) => [product.reference, product.name]));
   const gallery = photos.length
     ? `<div class="fiche-gallery"><div class="fiche-plate">${photoHtml(photos[0], "fiche-photo", "eager").replace("<img", '<img data-fiche-photo')}${promoBadgePlaceholder}</div><div class="fiche-thumbs" data-fiche-thumbs${photos.length > 1 ? "" : " hidden"}>${photos.map((photo, index) => `<button type="button" data-photo-index="${index}"${index === 0 ? ' aria-current="true"' : ""}>${photoHtml(photo, "")}</button>`).join("")}</div></div>`
     : `<div class="fiche-gallery"><span class="product-tile-placeholder fiche-photo">Photo à venir</span></div>`;
   const choice = variantChoices(variants, current);
   const ficheOffers = [...new Set(variants.map((variant) => variant.offerId).filter(Boolean))]
-    .map((id) => ficheOfferHtml(offers.find((offer) => offer.id === id), id !== current.offerId)).join("");
+    .map((id) => ficheOfferHtml(offers.find((offer) => offer.id === id), id !== current.offerId, productNames)).join("");
   const purchase = fiche.showcase
     ? '<p class="fiche-on-request">Produit sur commande, non achetable directement en ligne. <a href="https://www.dynastiedorkhan.com/contact/">Contactez-nous</a> pour en parler.</p>'
     : `<div class="fiche-buy"><label>Quantité<input type="number" data-fiche-quantity min="1" max="${Math.max(current.maxQuantity, 1)}" value="1"${current.maxQuantity ? "" : " disabled"}></label><button type="button" class="btn-primary" data-fiche-add${current.maxQuantity ? "" : " disabled"}>Ajouter au panier</button></div>`
@@ -898,6 +915,7 @@ function renderFiche(catalogue, slug) {
   const body = `<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a>${rayon ? ` › <a href="/rayons/${rayon.slug}/">${rayon.label}</a>` : fiche.onRequest ? ' › <a href="/sur-demande/">Produits sur commande</a>' : ""} › <span>${escapeHtml(fiche.name)}</span></nav>`
     + `<article class="fiche" data-fiche><div class="fiche-media">${gallery}</div><div class="fiche-info">${kicker}<h1>${escapeHtml(fiche.name)}</h1>${choice}`
     + (fiche.showcase ? "" : `<p class="product-price fiche-price" data-fiche-price>${current.promo ? promoPriceHtml(current.promo, current.rawPriceCents) : current.price}</p><p class="fiche-promo-note" data-fiche-promo-note${current.promo ? "" : " hidden"}>${current.promo ? promoNoteText(current.promo) : ""}</p>`)
+    + (variants.some((variant) => variant.bonus) ? `<p class="fiche-bonus" data-fiche-bonus${current.bonus ? "" : " hidden"}><strong data-fiche-bonus-text>${current.bonus ? escapeHtml(current.bonus) : ""}</strong> <span>Quantité offerte dans ce conditionnement, au prix indiqué, dans la limite des stocks.</span></p>` : "")
     + ficheOffers
     + `<p class="availability availability-${current.state}" data-fiche-availability>${current.availability}</p>${purchase}`
     + (croquettes ? rationLinkHtml(current) : "")

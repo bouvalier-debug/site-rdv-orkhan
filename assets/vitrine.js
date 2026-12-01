@@ -11,6 +11,9 @@
   const priceNode = fiche.querySelector("[data-fiche-price]");
   const promoNote = fiche.querySelector("[data-fiche-promo-note]");
   const promoBadge = fiche.querySelector("[data-fiche-promo-badge]");
+  const bonusNode = fiche.querySelector("[data-fiche-bonus]");
+  const bonusText = fiche.querySelector("[data-fiche-bonus-text]");
+  const bonusBadge = fiche.querySelector("[data-fiche-bonus-badge]");
   const offerNodes = [...fiche.querySelectorAll("[data-fiche-offer]")];
   const availabilityNode = fiche.querySelector("[data-fiche-availability]");
   const referenceNode = fiche.querySelector("[data-fiche-ref]");
@@ -88,6 +91,9 @@
       promoBadge.hidden = !variant.promo;
       promoBadge.textContent = variant.promo ? `−${variant.promo.percent} %` : "";
     }
+    // Bonus de conditionnement du format choisi : la pastille disparaît pour un format standard ou épuisé.
+    if (bonusNode) { bonusNode.hidden = !variant.bonus; if (bonusText) bonusText.textContent = variant.bonus || ""; }
+    if (bonusBadge) { bonusBadge.hidden = !variant.bonus; bonusBadge.textContent = variant.bonus || ""; }
     // Encart de l'offre du format choisi (aucun si ce format n'en relève pas).
     offerNodes.forEach((node) => { node.hidden = node.dataset.ficheOffer !== variant.offerId; });
     if (availabilityNode) { availabilityNode.textContent = variant.availability; availabilityNode.className = `availability availability-${variant.state}`; }

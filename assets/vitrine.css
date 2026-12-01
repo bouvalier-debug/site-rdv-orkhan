@@ -622,3 +622,14 @@
 .tile-format:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
 .tile-format.is-out{color:var(--muted,#6f6259);text-decoration:line-through;opacity:.75}
 @media (max-width:560px){.tile-format{min-height:36px;padding:6px 12px}.tile-format-list{gap:8px}}
+
+/* Bonus de conditionnement (« +2 kg offerts ») : ruban doré en bas à gauche de la photo, propre au format choisi. */
+.tile-bonus{position:absolute;left:10px;bottom:10px;z-index:2;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,#d9a441,#b98227);color:#fff;font-size:.78rem;font-weight:900;letter-spacing:.02em;line-height:1.3;white-space:nowrap;box-shadow:0 4px 12px rgba(115,29,50,.25)}
+.tile-bonus[hidden]{display:none}
+.fiche-bonus-badge{left:20px;bottom:20px;font-size:.9rem}
+.fiche-info>.fiche-bonus{order:4}
+.fiche-bonus{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:8px 0 0;padding:8px 12px;border:1px solid var(--gold);border-radius:10px;background:var(--cream);color:#6d4a14;font-size:.85rem}
+.fiche-bonus strong{color:var(--wine);font-size:1rem}
+.fiche-bonus[hidden]{display:none}
+@media (max-width:560px){.tile-bonus{left:7px;bottom:7px;font-size:.7rem;padding:4px 9px}}
+

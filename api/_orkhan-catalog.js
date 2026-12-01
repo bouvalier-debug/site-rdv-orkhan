@@ -75,7 +75,9 @@ function publicProduct(raw) {
   const maxOrderQuantity = Number.isSafeInteger(raw.maxOrderQuantity) ? Math.min(Math.max(raw.maxOrderQuantity, 0), MAX_ORDER_QUANTITY) : 0;
   // « Sur commande » : achetable si le Manager l'a ouvert à l'achat, sans stock (le Manager transmet la quantité commandable).
   const onRequest = raw.onRequest === true;
-  const purchasable = raw.purchasable === true && ["COLIS", "ANIMOCO", "CROQUETTES"].includes(raw.family) && publicPriceCents > 0;
+  // Article réservé aux cadeaux : jamais listé, il n'entre au panier que comme produit offert (prix nul possible).
+  const giftOnly = raw.giftOnly === true;
+  const purchasable = raw.purchasable === true && ["COLIS", "ANIMOCO", "CROQUETTES"].includes(raw.family) && (publicPriceCents > 0 || giftOnly);
   const shelf = SHELVES.has(raw.shelf) ? raw.shelf : null;
   const variantGroup = typeof raw.variantGroup === "string" && raw.variantGroup.length <= 80 && SLUG.test(raw.variantGroup) ? raw.variantGroup : null;
   const variantOptions = variantGroup && Array.isArray(raw.variantOptions) && raw.variantOptions.length > 0 && raw.variantOptions.length <= 3
@@ -132,7 +134,10 @@ function publicProduct(raw) {
     // La date de création ne garantit pas l'ordre de publication ; le Manager possède firstPublishedAt.
     publishedAt: catalogueDate(raw.publishedAt) || catalogueDate(raw.firstPublishedAt),
     availability: AVAILABILITIES.has(raw.availability) ? raw.availability : null,
-    listed: raw.listed === undefined ? true : raw.listed === true
+    listed: giftOnly ? false : raw.listed === undefined ? true : raw.listed === true,
+    giftOnly,
+    // Bonus de conditionnement de cette variante (« +2 kg offerts ») : pastille seulement, sans effet sur le prix.
+    packagingBonus: text(raw.packagingBonus, 30)
   };
 }
 
@@ -163,20 +168,33 @@ function publicBrandCard(raw) {
 // tout de même écartée ici (page restée en cache). null si le Manager ne publie pas ces données : la Boutique affiche
 // alors l'avantage Famille sans pourcentage et aucune offre.
 const MAX_FAMILY_BASIS_POINTS = 2000;
+const OFFER_KINDS = new Set(["QUANTITY", "GIFT", "BUNDLE"]);
+const referenceList = (value) => (Array.isArray(value) ? [...new Set(value.map((reference) => text(reference, 80)).filter(Boolean))] : []);
+const whole = (value, min, max) => (Number.isSafeInteger(value) && value >= min && value <= max ? value : null);
+
+// kind absent (Manager antérieur) : offre « X achetés + Y offerts ». GIFT : produits achetés (productReferences) et
+// produits offerts (giftReferences). BUNDLE : pack, un produit de chaque composant (components), remise % ou euros.
 function publicOffer(raw, now) {
   if (!raw || typeof raw !== "object") return null;
+  const kind = OFFER_KINDS.has(raw.kind) ? raw.kind : "QUANTITY";
   const id = text(raw.id, 80);
   const name = text(raw.name, 120);
-  const buyQuantity = Number.isSafeInteger(raw.buyQuantity) && raw.buyQuantity >= 1 && raw.buyQuantity <= 20 ? raw.buyQuantity : null;
-  const freeQuantity = Number.isSafeInteger(raw.freeQuantity) && raw.freeQuantity >= 1 && raw.freeQuantity <= 20 ? raw.freeQuantity : null;
-  const productReferences = Array.isArray(raw.productReferences)
-    ? [...new Set(raw.productReferences.map((reference) => text(reference, 80)).filter(Boolean))] : [];
-  if (!id || !name || !buyQuantity || !freeQuantity || !productReferences.length) return null;
+  const buyQuantity = whole(raw.buyQuantity, 1, 20);
+  const freeQuantity = kind === "BUNDLE" ? 0 : whole(raw.freeQuantity, 1, 20);
+  const productReferences = referenceList(raw.productReferences);
+  if (!id || !name || !buyQuantity || freeQuantity === null || !productReferences.length) return null;
   const endsAt = catalogueDate(raw.endsAt);
   if (endsAt && Date.parse(endsAt) <= now) return null;
+  const giftReferences = kind === "GIFT" ? referenceList(raw.giftReferences) : [];
+  const components = kind === "BUNDLE" && Array.isArray(raw.components) ? raw.components.map(referenceList).filter((list) => list.length) : [];
+  const discountPercent = kind === "GIFT" ? null : whole(raw.discountPercent, 1, kind === "BUNDLE" ? 90 : 99);
+  const discountCents = kind === "BUNDLE" ? whole(raw.discountCents, 1, 100000) : null;
+  if (kind === "GIFT" && !giftReferences.length) return null;
+  if (kind === "BUNDLE" && (components.length < 2 || (discountPercent === null) === (discountCents === null))) return null;
   return {
-    id, name, buyQuantity, freeQuantity, lotQuantity: buyQuantity + freeQuantity,
-    lotPriceCents: cents(raw.lotPriceCents), endsAt, productReferences
+    id, name, kind, buyQuantity, freeQuantity, lotQuantity: buyQuantity + freeQuantity,
+    lotPriceCents: kind === "QUANTITY" && discountPercent === null ? cents(raw.lotPriceCents) : null, endsAt, productReferences,
+    discountPercent, discountCents, maxPerOrder: whole(raw.maxPerOrder, 1, 20), giftReferences, components
   };
 }
 

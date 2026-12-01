@@ -37,7 +37,26 @@ function offerForReference(offers, reference) {
 
 // « 2 + 1 offert », « 3 + 2 offerts ».
 function offerBadgeText(offer) {
+  if (offer.kind === "GIFT") return offer.freeQuantity > 1 ? `${offer.freeQuantity} cadeaux offerts` : "Cadeau offert";
+  if (offer.kind === "BUNDLE") return offer.discountPercent ? `Pack −${offer.discountPercent} %` : `Pack −${money(offer.discountCents).replace(/,00(?=\s?€)/, "")}`;
+  if (offer.discountPercent) {
+    return offer.buyQuantity === 1 && offer.freeQuantity === 1 ? `2e à −${offer.discountPercent} %` : `${offer.buyQuantity} + ${offer.freeQuantity} à −${offer.discountPercent} %`;
+  }
   return `${offer.buyQuantity} + ${offer.freeQuantity} offert${offer.freeQuantity > 1 ? "s" : ""}`;
+}
+
+const isClassic = (offer) => (offer.kind || "QUANTITY") === "QUANTITY" && !offer.discountPercent;
+
+function limitText(offer) {
+  if (!offer.maxPerOrder) return "";
+  const unit = offer.kind === "BUNDLE" ? "pack" : offer.kind === "GIFT" ? "cadeau" : "lot";
+  return `Limité à ${offer.maxPerOrder} ${unit}${offer.maxPerOrder > 1 ? "s" : ""} par commande.`;
+}
+
+// Noms lisibles d'une liste de références (au plus trois, puis « … »), d'après le catalogue publié.
+function namesOf(references, names) {
+  const list = [...new Set((references || []).map((reference) => names && names.get(reference)).filter(Boolean))];
+  return list.length > 3 ? `${list.slice(0, 3).join(", ")}…` : list.join(", ");
 }
 
 // La fin est enregistrée comme le lendemain 00:00 (Paris) du dernier jour inclus : on affiche ce dernier jour.
@@ -55,13 +74,13 @@ function validityText(offer) {
 
 // Prix du lot (publié par le Manager seulement si toutes les références de l'offre ont le même prix) et économie.
 function lotFacts(offer) {
-  if (!Number.isSafeInteger(offer.lotPriceCents) || offer.lotPriceCents <= 0) return null;
+  if (!isClassic(offer) || !Number.isSafeInteger(offer.lotPriceCents) || offer.lotPriceCents <= 0) return null;
   const unitCents = offer.lotPriceCents / offer.buyQuantity;
   if (!Number.isSafeInteger(unitCents)) return null;
   return { lotPriceCents: offer.lotPriceCents, regularCents: unitCents * offer.lotQuantity, savingCents: unitCents * offer.freeQuantity };
 }
 
-const canMix = (offer) => offer.productReferences.length > 1;
+const canMix = (offer) => (offer.kind || "QUANTITY") === "QUANTITY" && offer.productReferences.length > 1;
 
 // Pastille et mention des cartes produits : seulement si une variante en vente de la fiche relève d'une offre (une
 // référence en rupture ne porte pas l'offre, les autres la gardent).
@@ -83,17 +102,36 @@ function tileNoteHtml(offer) {
   return offer && canMix(offer) ? '<p class="tile-offer-note">Panachage possible</p>' : "";
 }
 
-// Encart de la fiche produit, un par offre présente parmi les variantes ; seul celui de la variante choisie est visible.
-function ficheOfferHtml(offer, hidden) {
+// Première ligne de l'encart : la mécanique de l'offre en clair.
+function mechanicLine(offer, names) {
+  const bought = `${offer.buyQuantity} produit${offer.buyQuantity > 1 ? "s" : ""} acheté${offer.buyQuantity > 1 ? "s" : ""}`;
+  if (offer.kind === "GIFT") {
+    const gifts = namesOf(offer.giftReferences, names);
+    return `${offer.buyQuantity > 1 ? `Pour ${bought} parmi l’offre` : "Pour l’achat de ce produit"}, ${offer.freeQuantity > 1 ? `${offer.freeQuantity} cadeaux offerts` : "un cadeau offert"}${gifts ? ` au choix : ${escapeHtml(gifts)}` : ""}.`;
+  }
+  if (offer.kind === "BUNDLE") {
+    const parts = offer.components.map((list) => namesOf(list, names)).filter(Boolean);
+    const amount = offer.discountPercent ? `${offer.discountPercent} %` : money(offer.discountCents);
+    return `${amount} de remise sur l’ensemble pour l’achat d’un produit de chaque catégorie du pack${parts.length === offer.components.length ? ` : ${parts.map(escapeHtml).join(" + ")}` : ""}.`;
+  }
+  if (offer.discountPercent) return `${bought}, ${offer.freeQuantity === 1 ? "le suivant" : `les ${offer.freeQuantity} suivants`} à −${offer.discountPercent} % (le moins cher du lot).`;
   const lot = lotFacts(offer);
-  const buy = `${offer.buyQuantity} produit${offer.buyQuantity > 1 ? "s" : ""} acheté${offer.buyQuantity > 1 ? "s" : ""}`;
-  const free = `${offer.freeQuantity} offert${offer.freeQuantity > 1 ? "s" : ""}`;
+  return `${bought}, ${offer.freeQuantity} offert${offer.freeQuantity > 1 ? "s" : ""}${lot ? ` : <strong>${money(lot.lotPriceCents)} les ${offer.lotQuantity}</strong> au lieu de ${money(lot.regularCents)}, soit ${money(lot.savingCents)} d’économie` : ""}.`;
+}
+
+// Encart de la fiche produit, un par offre présente parmi les variantes ; seul celui de la variante choisie est visible.
+// names : noms des produits du catalogue par référence (cadeaux et composants d'un pack).
+function ficheOfferHtml(offer, hidden, names = null) {
+  const limit = limitText(offer);
   return `<aside class="fiche-offer" data-fiche-offer="${escapeHtml(offer.id)}" aria-label="Offre en cours"${hidden ? " hidden" : ""}>`
-    + `<p class="fiche-offer-head"><span class="fiche-offer-badge">${offerBadgeText(offer)}</span><strong>${escapeHtml(offer.name)}</strong></p>`
-    + `<ul><li>${buy}, ${free}${lot ? ` : <strong>${money(lot.lotPriceCents)} les ${offer.lotQuantity}</strong> au lieu de ${money(lot.regularCents)}, soit ${money(lot.savingCents)} d’économie` : ""}.</li>`
+    + `<p class="fiche-offer-head"><span class="fiche-offer-badge">${escapeHtml(offerBadgeText(offer))}</span><strong>${escapeHtml(offer.name)}</strong></p>`
+    + `<ul><li>${mechanicLine(offer, names)}</li>`
     + (canMix(offer) ? `<li>Panachage possible entre les ${offer.productReferences.length} références de l’offre.</li>` : "")
+    + (offer.kind === "BUNDLE" ? "<li>Tailles et coloris au choix.</li>" : "")
+    + (limit ? `<li>${limit}</li>` : "")
     + `<li>${validityText(offer)}</li>`
-    + "<li>La remise s’applique automatiquement dans le panier.</li></ul></aside>";
+    + (offer.kind === "GIFT" ? "<li>Ajoutez votre cadeau en un clic depuis le panier : il y est offert automatiquement.</li>" : "<li>La remise s’applique automatiquement dans le panier.</li>")
+    + "</ul></aside>";
 }
 
 // Format (« 50 g », « 1,5 kg », « 100 ml ») lu à la fin du nom de l'offre, tel que saisi dans le Manager.
@@ -118,7 +156,7 @@ function mixText(offers) {
 // un seul bandeau, chacune sur sa ligne avec ses propres conditions : les règles de calcul ne sont jamais mélangées.
 function offerBannerHtml(offers, { brand = null, href = null } = {}) {
   if (!offers.length) return "";
-  const sameMechanic = offers.every((offer) => offer.buyQuantity === offers[0].buyQuantity && offer.freeQuantity === offers[0].freeQuantity);
+  const sameMechanic = offers.every((offer) => isClassic(offer) && offer.buyQuantity === offers[0].buyQuantity && offer.freeQuantity === offers[0].freeQuantity);
   const title = sameMechanic
     ? `${offers[0].buyQuantity} achetés + ${offers[0].freeQuantity} offert${offers[0].freeQuantity > 1 ? "s" : ""}`.replace(/^1 achetés/, "1 acheté")
     : "Nos offres en cours";

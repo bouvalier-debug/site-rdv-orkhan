@@ -39,7 +39,13 @@ function publicPricing(raw, subtotalCents) {
     eligibleQuantity: offer?.eligibleQuantity,
     freeItems: offer?.freeItems,
     discountCents: offer?.discountCents,
-    missingForNextFree: offer?.missingForNextFree
+    missingForNextFree: offer?.missingForNextFree,
+    // Produits offerts et packs (Manager à jour) ; valeurs neutres pour un Manager antérieur.
+    kind: ["GIFT", "BUNDLE"].includes(offer?.kind) ? offer.kind : "QUANTITY",
+    discountPercent: Number.isSafeInteger(offer?.discountPercent) && offer.discountPercent > 0 && offer.discountPercent < 100 ? offer.discountPercent : null,
+    packs: isCents(offer?.packs) ? offer.packs : 0,
+    giftsAvailable: isCents(offer?.giftsAvailable) ? offer.giftsAvailable : 0,
+    giftReferences: Array.isArray(offer?.giftProductIds) ? offer.giftProductIds.filter((reference) => typeof reference === "string" && reference.length <= 80).slice(0, 200) : []
   }));
   if (offers.some((offer) => !offer.offerId || !offer.name || ![offer.buyQuantity, offer.freeQuantity, offer.eligibleQuantity, offer.freeItems, offer.discountCents, offer.missingForNextFree].every(isCents))) return null;
   const family = pricing.family && isCents(pricing.family.basisPoints) && isCents(pricing.family.discountCents)
@@ -50,8 +56,12 @@ function publicPricing(raw, subtotalCents) {
     || pricing.subtotalAfterOffersCents !== subtotalCents - offersDiscountCents
     || pricing.discountCents !== offersDiscountCents + (family ? family.discountCents : 0)
     || pricing.netSubtotalCents !== subtotalCents - pricing.discountCents) return null;
+  // Unités offertes par ligne (ordre des lignes du devis) : le panier retire un cadeau qui n'est plus offert.
+  const rawLines = Array.isArray(pricing.lines) ? pricing.lines : null;
+  const lineFreeQuantities = rawLines ? rawLines.map((line) => (isCents(line?.freeQuantity) ? line.freeQuantity : 0)) : null;
   return {
     offers,
+    ...(lineFreeQuantities ? { lineFreeQuantities } : {}),
     offersDiscountCents,
     subtotalAfterOffersCents: pricing.subtotalAfterOffersCents,
     family,
