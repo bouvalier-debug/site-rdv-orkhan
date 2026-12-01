@@ -26,6 +26,8 @@
   const rationManual = fiche.querySelector("[data-fiche-ration-manual]");
   const budgetLink = fiche.querySelector("[data-fiche-budget]");
   const onRequestNotice = fiche.querySelector("[data-fiche-on-request]");
+  const localNode = fiche.querySelector("[data-fiche-local]");
+  const leadNode = fiche.querySelector("[data-fiche-lead]");
   let current = byReference.get(referenceNode?.textContent) || variants[0];
 
   function showPhoto(photo) {
@@ -107,6 +109,9 @@
     }
     if (addButton) addButton.disabled = !variant.maxQuantity;
     if (onRequestNotice) onRequestNotice.hidden = variant.state !== "on_request";
+    // Chantier 5 : modes de remise du format choisi (livraison locale selon la fiche OM, délai propre éventuel).
+    if (localNode) localNode.hidden = !variant.localDelivery;
+    if (leadNode) { leadNode.hidden = !variant.leadText; leadNode.textContent = variant.leadText || ""; }
     if (rationLink && variant.rationHref) rationLink.href = variant.rationHref;
     if (rationManual) rationManual.hidden = Boolean(variant.rationEnergy);
     if (budgetLink && variant.budgetHref) budgetLink.href = variant.budgetHref;

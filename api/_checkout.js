@@ -12,7 +12,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DELIVERY_FIELDS = ["address", "postalCode", "city", "country"];
 // Phase 4 : version des CGV en vigueur (à l'identique dans
 // legal/, assets/cart.js et orkhan-manager). Un panier ouvert sur l'ancienne version reçoit legal_version_outdated.
-const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-11-26";
+const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-01";
 // Pays acceptés : ceux de la livraison Red Dingo (UE 27), qui contiennent la France des envois Animoco.
 const SHOP_COUNTRIES = SHIPPING_CONFIG.redDingo.servedCountries;
 // Lot 2, décision 3 : la session de paiement d'une commande avec des produits du catalogue expire après 30 minutes
@@ -54,7 +54,11 @@ const MANAGER_ORDER_REFUSALS = {
   PRICE_MISMATCH: { error: "price_changed", status: 409 },
   // Article réservé aux cadeaux qui n'est plus offert : le panier est recalculé (et le cadeau retiré).
   GIFT_NOT_ELIGIBLE: { error: "price_changed", status: 409 },
-  UNKNOWN_PRODUCT: { error: "unknown_product", status: 400 }
+  UNKNOWN_PRODUCT: { error: "unknown_product", status: 400 },
+  // Chantier 5 : conditions de livraison locale modifiées ou devenues impossibles entre le devis et le paiement.
+  DELIVERY_CHANGED: { error: "delivery_changed", status: 409 },
+  DELIVERY_UNAVAILABLE: { error: "delivery_changed", status: 409 },
+  DELIVERY_ADDRESS_MISMATCH: { error: "delivery_address_mismatch", status: 409 }
 };
 
 function cleanString(value, maximum = 300) {
@@ -85,6 +89,7 @@ function validateCustomer(value, shippingMode) {
 function shippingCountryMatches(mode, country) {
   if (mode === "animoco-light-fr") return country === "FR";
   if (mode === "animoco-light-be") return country === "BE";
+  if (mode === "local-delivery") return country === "FR";
   if (mode === "red-dingo-free") return SHIPPING_CONFIG.redDingo.servedCountries.includes(country);
   return true;
 }
@@ -118,6 +123,7 @@ function shippingSnapshot(selection, quoteShipping) {
     ...(quoteShipping.country ? { country: quoteShipping.country } : {}),
     ...(quoteShipping.weightGrams ? { weightGrams: quoteShipping.weightGrams } : {}),
     ...(quoteShipping.pickupTiming ? { pickupTiming: quoteShipping.pickupTiming } : {}),
+    ...(quoteShipping.mode === "local-delivery" ? { inseeCode: quoteShipping.inseeCode, date: quoteShipping.date } : {}),
     ...(selection?.relayPoint ? { relayPoint: selection.relayPoint } : {}),
     ...(selection?.address ? { address: selection.address } : {})
   };
@@ -168,7 +174,12 @@ async function executeCheckout(input, options = {}) {
   const priced = await (options.applyCommercialPricing || applyCommercialPricing)(quoteResult.quote, familyEligible, { manager: options.manager, managerOptions: options.managerOptions });
   if (priced.error) return priced;
   const quote = priced.quote;
+  if (input.shipping.mode === "local-delivery" && !quote.shipping) return { error: "local_delivery_unavailable", status: 409 };
   if (!Number.isInteger(quote.totalCents)) return { error: "shipping_required", status: 400 };
+  // Chantier 5 : le client confirme le montant affiché. Si le devis a changé depuis (paramètres modifiés dans OM,
+  // offre terminée, date complète…), aucun paiement n'est préparé : le panier présente le nouveau montant.
+  if (input.shipping.mode === "local-delivery" && input.shipping.date && input.shipping.date !== quote.shipping.date) return { error: "delivery_changed", status: 409 };
+  if (Number.isInteger(input.expectedTotalCents) && input.expectedTotalCents !== quote.totalCents) return { error: "price_changed", status: 409 };
   if (quote.lines.some((line) => line.family === "red-dingo" || /^red-dingo:/i.test(line.productId)) && input.engravingConfirmed !== true) {
     return { error: "engraving_confirmation_required", status: 400 };
   }

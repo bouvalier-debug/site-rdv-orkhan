@@ -2,11 +2,11 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-// Étape 2 : CGV en vigueur cgv-2026-11-26 (prix public unique, Avantage Famille global, offres « X achetés + Y offerts »,
-// remboursements des commandes remisées). Les versions précédentes, dont cgv-2026-10-21-3, sont publiées comme archives,
+// Étape 2 : CGV en vigueur cgv-2026-12-01 (livraison locale ; reprend cgv-2026-11-26 : prix public unique, Avantage Famille global, offres « X achetés + Y offerts »,
+// remboursements des commandes remisées). Les versions précédentes, dont cgv-2026-11-26, sont publiées comme archives,
 // à l'identique de leur source.
-const document = require("../legal/cgv-2026-11-26.json");
-const ARCHIVES = ["cgv-2026-10-05", "cgv-2026-10-07", "cgv-2026-10-21", "cgv-2026-10-21-2", "cgv-2026-10-21-3"];
+const document = require("../legal/cgv-2026-12-01.json");
+const ARCHIVES = ["cgv-2026-10-05", "cgv-2026-10-07", "cgv-2026-10-21", "cgv-2026-10-21-2", "cgv-2026-10-21-3", "cgv-2026-11-26"];
 
 function inline(value) {
   const escaped = String(value).replace(/[&<>]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[character]);

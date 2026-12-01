@@ -15,13 +15,14 @@
   const STORAGE_KEY = "orkhan-shop-cart-v1";
   const LEGACY_CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v1";
   const CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v2";
-  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-11-26"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
+  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-01"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
   const STORAGE_VERSION = 1;
   const MAX_QUANTITY = 20;
   const EMPTY_SHIPPING_MESSAGE = "Les modes de livraison disponibles s’afficheront selon le contenu de votre panier.";
   const PRICE_KEYS = /^(price|priceCents|unitPrice|unitPriceCents|subtotal|subtotalCents|shipping|shippingCents|total|totalCents)$/i;
   const MODE_LABELS = Object.freeze({
     pickup: "Retrait à l’élevage (gratuit)",
+    "local-delivery": "Livraison locale selon le calendrier des tournées",
     "animoco-light-fr": "France — La Poste, Lettre verte suivie",
     "animoco-light-be": "Belgique — Mondial Relay, Point Relais ou Locker choisi par email après la commande",
     "mondial-relay-pickup": "Mondial Relay — Point Relais ou Locker",
@@ -341,9 +342,16 @@
     return /[a-z]/i.test(proof) ? { familyCode: proof } : { familyChipNumber: proof };
   }
 
+  // Livraison locale : le mode n'est envoyé au devis qu'une fois la commune choisie (les frais en dépendent).
+  function quotableShipping(shipping) {
+    if (!shipping || typeof shipping.mode !== "string") return null;
+    if (shipping.mode === "local-delivery" && !shipping.inseeCode) return null;
+    return shipping;
+  }
+
   function buildQuotePayload(items, shipping, familyChipNumber = "") {
     const payload = { items: items.map(quoteItem).filter(Boolean) };
-    if (shipping && typeof shipping.mode === "string") payload.shipping = safeOptionValue(shipping);
+    if (quotableShipping(shipping)) payload.shipping = safeOptionValue(shipping);
     return { ...payload, ...familyProofPayload(familyChipNumber) };
   }
 
@@ -401,6 +409,11 @@
     // Phase 4 : commande Red Dingo séparée (CGV 5.6) et moment du retrait (CGV 7.5).
     if (code === "red_dingo_separate_order") return "Les médailles Red Dingo se commandent séparément des autres articles. Retirez-les du panier pour commander les autres articles, puis passez une seconde commande pour les médailles.";
     if (code === "pickup_timing_required" || code === "invalid_pickup_timing") return "Indiquez quand vous souhaitez retirer vos achats.";
+    // Chantier 5 : livraison locale.
+    if (code === "delivery_changed") return "Les conditions de livraison ont changé (date, tournée ou frais). Le nouveau montant est affiché : vérifiez-le avant de payer.";
+    if (code === "delivery_address_mismatch") return "L’adresse de livraison doit se trouver dans la commune choisie. Vérifiez le code postal et la ville.";
+    if (code === "local_delivery_unavailable") return "La livraison locale n’est pas possible pour ce panier. Vous pouvez choisir le retrait gratuit à l’élevage.";
+    if (code === "local_delivery_commune_required") return "Choisissez votre commune pour la livraison locale.";
     if (result?.error) return "Le devis n’a pas pu être calculé. Vérifiez votre panier puis réessayez.";
     return "";
   }
@@ -522,9 +535,10 @@
   }
 
   // Phase 4 : une commande Red Dingo ne contient que des médailles Red Dingo, livrées par le fabricant (CGV 7.3).
-  function deliveryDelayLines({ hasRedDingo, hasOther, mode }) {
+  function deliveryDelayLines({ hasRedDingo, hasOther, mode, localDate }) {
     const result = [];
     if (hasRedDingo && mode === "red-dingo-free") result.push("Médailles gravées : transmission à Red Dingo sous 24 h ouvrées, puis fabrication et expédition par Red Dingo sous 7 à 10 jours ouvrés (indicatif). Livraison comprise.");
+    if (hasOther && mode === "local-delivery" && localDate) result.push(`Livraison prévue le ${localDate}, selon la tournée choisie. Je vous contacte en cas d’imprévu.`);
     if (hasOther && mode === "animoco-light-fr") result.push("Préparation et expédition sous 48 h ouvrées, puis La Poste Lettre verte suivie : 3 à 5 jours ouvrés (indicatif).");
     return result;
   }
@@ -567,6 +581,11 @@
     const knownDisplays = new Map();
     let selectedShipping = null;
     let pickupTiming = "";
+    // Chantier 5 : livraison locale (commune choisie, date de tournée, résultats de recherche, idées complémentaires).
+    let localCommune = null;
+    let localDate = "";
+    let localCommunes = null;
+    let complements = null;
     let lastResult = null;
     let requestSequence = 0;
     let checkoutAttempt = null;
@@ -583,7 +602,7 @@
     }
 
     function attemptFor(payload) {
-      const signature = JSON.stringify({ items: payload.items, shipping: payload.shipping, customer: payload.customer });
+      const signature = JSON.stringify({ items: payload.items, shipping: payload.shipping, customer: payload.customer, expectedTotalCents: payload.expectedTotalCents });
       if (!checkoutAttempt || checkoutAttempt.signature !== signature) {
         checkoutAttempt = { signature, id: newAttemptId() };
       }
@@ -665,7 +684,126 @@
 
     // Phase 4 : le moment du retrait accompagne le mode « retrait » ; il est conservé d'un devis à l'autre.
     function shippingSelection(mode) {
+      if (mode === "local-delivery") return { mode, ...(localCommune ? { inseeCode: localCommune.inseeCode } : {}), ...(localCommune && localDate ? { date: localDate } : {}) };
       return mode === "pickup" && pickupTiming ? { mode, pickupTiming } : { mode };
+    }
+
+    const longDay = (iso) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+    const cutoffText = (iso) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
+
+    async function postAction(body) {
+      const response = await (options.fetch || root.fetch || fetch)("/api/cart-quote", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify(body) });
+      const data = await response.json().catch(() => ({ error: "invalid" }));
+      if (!response.ok || data.error) throw new Error(data.error || "unavailable");
+      return data;
+    }
+
+    async function loadComplements() {
+      if (complements !== null) return;
+      complements = [];
+      try {
+        const response = await (options.fetch || root.fetch || fetch)("/api/catalogue-produits?vue=complements", { cache: "no-store" });
+        const data = await response.json();
+        complements = Array.isArray(data.products) ? data.products : [];
+      } catch { complements = []; }
+      if (lastResult) renderModes(lastResult);
+    }
+
+    // Seuil de gratuité : montant restant (calculé par le Manager) et, au plus, trois idées d'articles livrables.
+    function thresholdNode(local) {
+      if (!local || !Number.isInteger(local.thresholdCents) || local.thresholdCents <= 0) return null;
+      const box = element(document, "div", "local-threshold");
+      // Panier mixte : aucune promesse de gratuité tant que des articles ne sont pas livrables ; rien n'est retiré.
+      if (local.ineligibleProductIds && local.ineligibleProductIds.length) {
+        const names = local.ineligibleProductIds.map((id) => knownNames.get(id) || fallbackLineName(id));
+        box.append(element(document, "p", "", `La livraison locale n’est pas proposée pour : ${names.join(", ")}. Le retrait gratuit à l’élevage reste possible pour toute la commande, ou vous pouvez passer deux commandes séparées.`));
+        return box;
+      }
+      if (local.missingCents > 0) {
+        box.append(element(document, "p", "", `Plus que ${money(local.missingCents)} d’articles livrables pour bénéficier de la livraison gratuite${Number.isInteger(local.feeCents) && local.feeCents > 0 ? ` (sinon ${money(local.feeCents)} de frais)` : ""}.`));
+        if (complements === null) loadComplements();
+        const inCart = new Set(store.getItems().map((item) => item.productId));
+        const ideas = (complements || []).filter((product) => !inCart.has(product.id)).slice(0, 3);
+        if (ideas.length) {
+          const list = element(document, "div", "local-ideas");
+          list.append(element(document, "span", "", "Quelques idées :"));
+          ideas.forEach((product) => {
+            const button = element(document, "button", "", `Ajouter : ${product.name} (${money(product.publicPriceCents)})`);
+            button.type = "button";
+            button.dataset.addComplement = product.id;
+            list.append(button);
+          });
+          box.append(list);
+        }
+      } else box.append(element(document, "p", "", "Livraison gratuite pour ce panier."));
+      return box;
+    }
+
+    function localDeliveryPanel(quote) {
+      const local = quote?.localDelivery;
+      const panel = element(document, "div", "local-delivery-panel");
+      if (localCommune) {
+        const row = element(document, "p", "local-commune");
+        row.append(element(document, "span", "", `Commune : ${localCommune.name} (${localCommune.postalCode})`));
+        const change = element(document, "button", "link-button", "Changer");
+        change.type = "button";
+        change.dataset.localChange = "";
+        row.append(" ", change);
+        panel.append(row);
+      } else {
+        const search = element(document, "div", "local-search");
+        const label = element(document, "label", "", "Votre commune ou code postal");
+        const input = element(document, "input");
+        input.type = "search";
+        input.dataset.localQuery = "";
+        input.maxLength = 60;
+        input.autocomplete = "address-level2";
+        label.append(input);
+        const button = element(document, "button", "", "Rechercher");
+        button.type = "button";
+        button.dataset.localSearch = "";
+        search.append(label, button);
+        panel.append(search);
+        if (Array.isArray(localCommunes)) {
+          if (!localCommunes.length) panel.append(element(document, "p", "local-warning", "Cette commune n’est pas desservie pour le moment. Le retrait gratuit à l’élevage reste possible."));
+          localCommunes.forEach((commune) => {
+            const choice = element(document, "label", "shipping-choice");
+            const radio = element(document, "input");
+            radio.type = "radio";
+            radio.name = "local-commune";
+            radio.value = commune.inseeCode;
+            choice.append(radio, element(document, "span", "", `${commune.name} (${commune.postalCode}) – ${commune.tours.join(", ")}`));
+            panel.append(choice);
+          });
+        }
+      }
+      if (local && localCommune) {
+        if (local.status === "INELIGIBLE") {
+          const names = local.ineligibleProductIds.map((id) => knownNames.get(id) || fallbackLineName(id));
+          panel.append(element(document, "p", "local-warning", `Ces articles ne sont pas proposés en livraison locale : ${names.join(", ")}. Vous pouvez choisir le retrait gratuit à l’élevage pour toute la commande, ou passer deux commandes séparées (les articles livrables d’un côté, les autres en retrait). Rien n’est retiré de votre panier.`));
+        } else if (local.status === "UNKNOWN_COMMUNE") {
+          panel.append(element(document, "p", "local-warning", "Cette commune n’est plus desservie. Le retrait gratuit à l’élevage reste possible."));
+        } else if (local.status === "NO_DATE") {
+          panel.append(element(document, "p", "local-warning", "Aucune tournée des quatre prochaines semaines ne permet de livrer l’ensemble de ce panier (disponibilité des articles, places ou heures limites). Le retrait gratuit à l’élevage reste possible ; vous pouvez aussi me contacter."));
+        } else if (local.status === "OK" && local.dates.length) {
+          const label = element(document, "label", "local-date", "Date de livraison");
+          const select = element(document, "select");
+          select.dataset.localDate = "";
+          local.dates.forEach((item) => {
+            const option = element(document, "option", "", `${longDay(item.date)} – ${item.tourName}`);
+            option.value = item.date;
+            option.selected = item.date === local.date;
+            select.append(option);
+          });
+          label.append(select);
+          panel.append(label);
+          const chosen = local.dates.find((item) => item.date === local.date);
+          panel.append(element(document, "p", "local-note", `Première date possible pour l’ensemble de vos articles.${chosen?.cutoffAt ? ` Commande à valider avant le ${cutoffText(chosen.cutoffAt)}.` : ""}`));
+        }
+      }
+      const threshold = thresholdNode(local);
+      if (threshold) panel.append(threshold);
+      return panel;
     }
 
     function pickupTimingFieldset() {
@@ -702,12 +840,18 @@
         input.checked = selectedShipping?.mode === mode;
         const copy = element(document, "span", "");
         copy.append(element(document, "strong", "", MODE_LABELS[mode] || mode));
-        if (quote?.shipping?.mode === mode) copy.append(element(document, "small", "", money(quote.shipping.priceCents)));
+        if (quote?.shipping?.mode === mode) copy.append(element(document, "small", "", quote.shipping.priceCents === 0 && mode === "local-delivery" ? "Gratuite" : money(quote.shipping.priceCents)));
+        else if (mode === "local-delivery") copy.append(element(document, "small", "", "Date et frais selon votre commune"));
         label.append(input, copy);
         modesNode.append(label);
       }
       if (selectedShipping && !modes.includes(selectedShipping.mode)) selectedShipping = null;
       if (selectedShipping?.mode === "pickup") modesNode.append(pickupTimingFieldset());
+      if (selectedShipping?.mode === "local-delivery") modesNode.append(localDeliveryPanel(quote));
+      else if (modes.includes("local-delivery")) {
+        const threshold = thresholdNode(quote?.localDelivery);
+        if (threshold) modesNode.append(threshold);
+      }
       // Lot A (K1) : un seul mode possible est présélectionné ; le devis est alors redemandé avec ce mode pour afficher
       // le total sans clic. Le serveur recalcule et valide comme pour un choix manuel.
       let autoSelected = false;
@@ -741,6 +885,13 @@
       }
       lastResult = result;
       const quote = result?.quote;
+      // Livraison locale : la date retenue est celle du Manager ; une date devenue impossible est abandonnée et le devis
+      // redemandé (première date compatible), sans jamais annoncer une date que la tournée ne peut tenir.
+      if (selectedShipping?.mode === "local-delivery" && localCommune) {
+        const local = quote?.localDelivery;
+        if (local?.status === "OK" && local.date && local.date !== localDate) { localDate = local.date; selectedShipping = shippingSelection("local-delivery"); }
+        else if (local?.status === "NO_DATE" && localDate && local.dates?.length) { localDate = ""; selectedShipping = shippingSelection("local-delivery"); refresh(); return; }
+      }
       renderLines(items, quote, "failed");
       const autoSelected = renderModes(result);
       subtotalNode.textContent = money(quote?.subtotalCents);
@@ -760,7 +911,7 @@
       // Rappel avant le paiement dès qu'une ligne est « Sur commande » (information fournie par le devis du serveur).
       if (onRequestNotice) onRequestNotice.hidden = !quote?.lines?.some((line) => line.onRequest);
       if (delaysNode) {
-        const delays = selectedShipping ? deliveryDelayLines({ hasRedDingo, hasOther, mode: selectedShipping.mode }) : [];
+        const delays = selectedShipping ? deliveryDelayLines({ hasRedDingo, hasOther, mode: selectedShipping.mode, localDate: quote?.shipping?.date ? longDay(quote.shipping.date) : "" }) : [];
         delaysNode.textContent = delays.join(" ");
         if (delaysNode.parentElement) delaysNode.parentElement.hidden = !delays.length;
       }
@@ -894,6 +1045,27 @@
         checkoutStatus.hidden = true;
         return;
       }
+      if (event.target.name === "local-commune") {
+        const commune = (localCommunes || []).find((item) => item.inseeCode === event.target.value);
+        if (!commune) return;
+        localCommune = commune;
+        localDate = "";
+        // L'adresse de livraison doit être dans cette commune : code postal, ville et pays sont préremplis.
+        for (const [field, value] of [["postalCode", commune.postalCode], ["city", commune.name], ["country", "FR"]]) {
+          const input = customerForm.querySelector(`[name="${field}"]`);
+          if (input) input.value = value;
+          customerStore.setField(field, value);
+        }
+        selectedShipping = shippingSelection("local-delivery");
+        refresh();
+        return;
+      }
+      if (event.target.dataset.localDate !== undefined) {
+        localDate = event.target.value;
+        selectedShipping = shippingSelection("local-delivery");
+        refresh();
+        return;
+      }
       if (event.target.name !== "shipping-mode") return;
       selectedShipping = shippingSelection(event.target.value);
       const expectedCountry = countryForShippingMode(event.target.value);
@@ -902,6 +1074,38 @@
         customerStore.setField("country", expectedCountry);
       }
       refresh();
+    });
+    async function searchCommunes() {
+      const input = modesNode.querySelector("[data-local-query]");
+      const query = input ? input.value.trim() : "";
+      if (query.length < 2) { input?.focus(); return; }
+      try {
+        const data = await postAction({ action: "delivery-communes", query });
+        localCommunes = data.enabled ? data.communes : [];
+      } catch { localCommunes = []; }
+      if (lastResult) renderModes(lastResult);
+      const first = modesNode.querySelector('input[name="local-commune"]');
+      if (first) first.focus(); else modesNode.querySelector("[data-local-query]")?.focus();
+    }
+    modesNode.addEventListener("click", (event) => {
+      if (event.target.closest?.("[data-local-search]")) { searchCommunes(); return; }
+      if (event.target.closest?.("[data-local-change]")) {
+        localCommune = null; localDate = ""; localCommunes = null;
+        selectedShipping = shippingSelection("local-delivery");
+        refresh();
+        return;
+      }
+      const add = event.target.closest?.("[data-add-complement]");
+      if (add) {
+        add.disabled = true;
+        const existing = store.getItems().find((item) => item.productId === add.dataset.addComplement && !item.gift);
+        if (existing) store.updateQuantity(existing.lineId, Math.min(existing.quantity + 1, MAX_QUANTITY));
+        else store.add({ productId: add.dataset.addComplement, quantity: 1 });
+        refresh();
+      }
+    });
+    modesNode.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target.dataset?.localQuery !== undefined) { event.preventDefault(); searchCommunes(); }
     });
     customerForm.addEventListener("input", (event) => {
       if (event.target.name) customerStore.setField(event.target.name, event.target.value);
@@ -932,7 +1136,15 @@
       }
       if (!legalCheckbox?.checked) { checkoutStatus.textContent = "Veuillez accepter les conditions générales de vente pour continuer."; checkoutStatus.hidden = false; return; }
       if (!engravingWrap?.hidden && !engravingCheckbox?.checked) { checkoutStatus.textContent = "Veuillez confirmer avoir vérifié le texte de gravure de vos médailles Red Dingo."; checkoutStatus.hidden = false; return; }
+      if (selectedShipping.mode === "local-delivery" && (!localCommune || lastResult.quote.shipping?.mode !== "local-delivery")) {
+        checkoutStatus.textContent = quoteStatusMessage({ error: localCommune ? "local_delivery_unavailable" : "local_delivery_commune_required" });
+        checkoutStatus.hidden = false;
+        return;
+      }
       const basePayload = buildCheckoutPayload(store.getItems(), selectedShipping, customerStore.get(), "", familyStore.get());
+      // Chantier 5 : montant confirmé par le client ; s'il a changé côté serveur, le paiement n'est pas préparé. Il entre
+      // dans la signature de la tentative : un nouveau montant accepté crée une nouvelle tentative de paiement.
+      basePayload.expectedTotalCents = lastResult.quote.totalCents;
       basePayload.checkoutAttemptId = attemptFor(basePayload);
       checkoutButton.disabled = true;
       checkoutStatus.textContent = "Préparation du paiement sécurisé…";
@@ -946,7 +1158,7 @@
           legalCheckbox.checked = false;
           checkoutStatus.innerHTML = 'Les conditions générales de vente ont été mises à jour. Merci de les relire et de les accepter à nouveau. <button type="button" data-reload>Recharger la page</button>';
           checkoutStatus.querySelector("[data-reload]")?.addEventListener("click", () => root.location.reload());
-        } else if (["out_of_stock", "product_not_purchasable", "catalogue_unavailable", "price_changed", "unknown_product"].includes(error.message)) {
+        } else if (["out_of_stock", "product_not_purchasable", "catalogue_unavailable", "price_changed", "unknown_product", "delivery_changed", "delivery_address_mismatch", "local_delivery_unavailable"].includes(error.message)) {
           checkoutStatus.textContent = quoteStatusMessage({ error: error.message }) || "Votre panier a changé. Vérifiez-le avant de continuer.";
           refresh();
         } else if (error.message === "payment_unavailable") {

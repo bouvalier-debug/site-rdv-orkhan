@@ -48,7 +48,7 @@ test("navigateur : seuls les chemins internes sont affichés ; la commande ne re
   const stripe = [];
   await executeCheckout({
     checkoutAttemptId: "123e4567-e89b-42d3-a456-426614174000", items: [{ productId: "soopa-pomme-100-g", quantity: 1 }], shipping: PICKUP,
-    customer: { firstName: "T", lastName: "M", email: "t@example.test", phone: "0600000000", country: "FR" }, legalAcceptance: { version: "cgv-2026-11-26", accepted: true }
+    customer: { firstName: "T", lastName: "M", email: "t@example.test", phone: "0600000000", country: "FR" }, legalAcceptance: { version: "cgv-2026-12-01", accepted: true }
   }, {
     ...options, origin: "https://boutique.test", env: { ORKHAN_SHOP_ORDERS_SECRET: "s" },
     manager: { ...fakePricingManager(), async createOrder(payload) { created.push(payload); return { reference: "BOUT-TEST" }; }, async attachPaymentReference() { return {}; } },

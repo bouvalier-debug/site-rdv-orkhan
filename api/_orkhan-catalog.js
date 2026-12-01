@@ -137,7 +137,11 @@ function publicProduct(raw) {
     listed: giftOnly ? false : raw.listed === undefined ? true : raw.listed === true,
     giftOnly,
     // Bonus de conditionnement de cette variante (« +2 kg offerts ») : pastille seulement, sans effet sur le prix.
-    packagingBonus: text(raw.packagingBonus, 30)
+    packagingBonus: text(raw.packagingBonus, 30),
+    // Chantier 5 : livraison locale autorisée sur la fiche OM, et délai propre d'approvisionnement (en jours) d'un
+    // produit à circuit indépendant. Paramètres d'OM, jamais fixés dans la Boutique.
+    localDelivery: raw.localDelivery === true && raw.family !== "RED_DINGO",
+    supplyLeadDays: Number.isSafeInteger(raw.supplyLeadDays) && raw.supplyLeadDays > 0 && raw.supplyLeadDays <= 90 ? raw.supplyLeadDays : null
   };
 }
 
@@ -225,10 +229,10 @@ async function listCatalogue(options = {}) {
     const products = (Array.isArray(body?.products) ? body.products : []).map(publicProduct).filter(Boolean);
     // brandCards : null si le Manager ne les transmet pas (antérieur ou table absente) ; la Boutique déduit alors les cartes des marques.
     const brandCards = Array.isArray(body?.brandCards) ? body.brandCards.map(publicBrandCard).filter(Boolean) : null;
-    return { available: true, products, brandCards, commercial: publicCommercial(body?.commercial, options.now ? options.now() : Date.now()) };
+    return { available: true, products, brandCards, commercial: publicCommercial(body?.commercial, options.now ? options.now() : Date.now()), localDeliveryEnabled: body?.localDeliveryEnabled === true };
   } catch (error) {
     logFailure("liste", error);
-    return { available: false, products: [], brandCards: null, commercial: null };
+    return { available: false, products: [], brandCards: null, commercial: null, localDeliveryEnabled: false };
   }
 }
 

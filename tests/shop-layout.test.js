@@ -33,9 +33,10 @@ test("K5 : un seul bouton « Retour en haut » sur les pages Boutique longues", 
 
 test("K6 : la page CGV affiche une date lisible sans changer l'identifiant enregistré ni l'archive", () => {
   const html = read("conditions-generales-de-vente/index.html");
-  // Étape 2 : version du 26 novembre 2026 ; les versions précédentes, dont cgv-2026-10-21-3, restent archivées.
-  assert.match(html, /<strong>Version du 26 novembre 2026, applicable aux commandes passées à compter de sa mise en ligne<\/strong>/);
-  assert.doesNotMatch(html, /cgv-2026-11-26|cgv-2026-10-21-3|cgv-2026-10-21-2|cgv-2026-10-21|cgv-2026-10-07/);
+  // Chantier 5 : version du 1er décembre 2026 ; les versions précédentes, dont cgv-2026-11-26, restent archivées.
+  assert.match(html, /<strong>Version du 1 décembre 2026, applicable aux commandes passées à compter de sa mise en ligne<\/strong>/);
+  assert.doesNotMatch(html, /cgv-2026-12-01|cgv-2026-11-26|cgv-2026-10-21-3|cgv-2026-10-21-2|cgv-2026-10-21|cgv-2026-10-07/);
+  assert.match(read("conditions-generales-de-vente/cgv-2026-11-26/index.html"), /Version cgv-2026-11-26 — validée le 26\/11\/2026/);
   assert.match(read("conditions-generales-de-vente/cgv-2026-10-21/index.html"), /Version cgv-2026-10-21 — validée le 21\/10\/2026/);
   assert.equal(require("../legal/cgv-2026-10-07.json").version, "cgv-2026-10-07");
   assert.match(read("conditions-generales-de-vente/cgv-2026-10-05/index.html"), /Version cgv-2026-10-05 — validée le 05\/10\/2026/);

@@ -48,6 +48,10 @@ function createManagerClient(options = {}) {
     quotePricing(payload) {
       return request("/api/shop-catalog/pricing", { method: "POST", body: JSON.stringify(payload) });
     },
+    // Chantier 5 : livraison locale (calendrier public, conditions, recherche de commune), lecture seule.
+    localDelivery(payload) {
+      return request("/api/shop-delivery", { method: "POST", body: JSON.stringify(payload) });
+    },
     createOrder(payload, idempotencyKey) {
       return request("/api/shop-orders", {
         method: "POST",

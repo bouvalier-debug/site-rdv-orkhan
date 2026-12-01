@@ -75,7 +75,7 @@ test("ne garde que les champs publics et relaie les photos par la Boutique", asy
     publicPriceCents: 3490, familyPriceCents: 2990, weightGrams: 900, purchasable: false, maxOrderQuantity: 0,
     photos: [{ url: `/api/catalogue-photo?id=${PHOTO}`, width: 640, height: 480, altText: "Pack ouvert" }],
     shelf: null, subcategory: null, variantGroup: null, variantLabel: null, variantOptions: null, displayOrder: 0,
-    onRequest: false, isNew: true, publishedAt: null, availability: null, listed: true, giftOnly: false, packagingBonus: null,
+    onRequest: false, isNew: true, publishedAt: null, availability: null, listed: true, giftOnly: false, packagingBonus: null, localDelivery: false, supplyLeadDays: null,
     // Profil de recette : vide tant que le Manager ne l'envoie pas.
     brand: null, lifeStages: [], traits: [], dogSize: null, energyKcalPerKg: null
   }]);
@@ -104,7 +104,7 @@ test("bascule sur un état indisponible sûr si le Manager est absent, lent, en 
       managerFetch(MANAGER_BODY, { status: 503 }).fetchImpl,
       managerFetch(MANAGER_BODY, { throws: Object.assign(new Error(`timeout ${SECRET}`), { name: "AbortError" }) }).fetchImpl
     ];
-    for (const fetchImpl of cases) assert.deepEqual(await listCatalogue({ ...MANAGER, fetch: fetchImpl }), { available: false, products: [], brandCards: null, commercial: null });
+    for (const fetchImpl of cases) assert.deepEqual(await listCatalogue({ ...MANAGER, fetch: fetchImpl }), { available: false, products: [], brandCards: null, commercial: null, localDeliveryEnabled: false });
     await withEnv({ ORKHAN_MANAGER_URL: undefined, ORKHAN_SHOP_ORDERS_SECRET: undefined }, async () => {
       assert.equal((await listCatalogue()).available, false);
     });

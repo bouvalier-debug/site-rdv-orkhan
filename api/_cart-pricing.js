@@ -75,13 +75,19 @@ function publicPricing(raw, subtotalCents) {
 async function applyCommercialPricing(quote, familyEligible, options = {}) {
   let pricing = noDiscountPricing(quote.subtotalCents);
   let familyDiscountBasisPoints = null;
+  let localDelivery = null;
+  const hasCatalogue = quote.lines.some((line) => line.family === "catalogue");
+  const wantsLocal = quote.shipping && quote.shipping.mode === "local-delivery";
   if (needsManagerPricing(quote.lines, familyEligible)) {
     let raw;
     try {
       const manager = options.manager || createManagerClient(options.managerOptions);
       raw = await manager.quotePricing({
         lines: quote.lines.map((line) => ({ productId: line.productId, quantity: line.quantity, unitPriceCents: line.unitPriceCents })),
-        dynastieFamilyEligible: familyEligible === true
+        dynastieFamilyEligible: familyEligible === true,
+        // Chantier 5 : livraison locale (seuil, frais, éligibilité, dates) calculée par le Manager à chaque devis.
+        ...(hasCatalogue ? { localDeliveryInfo: true } : {}),
+        ...(wantsLocal ? { localDelivery: { inseeCode: quote.shipping.inseeCode, ...(quote.shipping.date ? { date: quote.shipping.date } : {}) } } : {})
       });
     } catch (error) {
       const refusal = MANAGER_PRICING_REFUSALS[error?.response?.error];
@@ -94,11 +100,28 @@ async function applyCommercialPricing(quote, familyEligible, options = {}) {
     if (checked.priceChanged) return { error: "price_changed", status: 409 };
     pricing = checked;
     familyDiscountBasisPoints = isCents(raw.familyDiscountBasisPoints) ? raw.familyDiscountBasisPoints : null;
+    localDelivery = publicLocalDelivery(raw.localDelivery);
   }
-  const shippingCents = quote.shipping ? quote.shipping.priceCents : null;
+  let shipping = quote.shipping;
+  let availableShippingModes = quote.availableShippingModes;
+  // Livraison locale fermée (interrupteur OM) ou Manager antérieur : le mode n'est pas proposé.
+  if (!localDelivery || !localDelivery.enabled || localDelivery.status === "NO_CATALOGUE") {
+    if (Array.isArray(availableShippingModes)) availableShippingModes = availableShippingModes.filter((mode) => mode !== "local-delivery");
+    if (wantsLocal) return { error: "local_delivery_unavailable", status: 409 };
+  }
+  if (wantsLocal) {
+    // Frais du Manager, seuls retenus ; sans date possible, aucun total n'est annoncé.
+    shipping = localDelivery.status === "OK"
+      ? { ...shipping, pendingManager: undefined, priceCents: localDelivery.feeCents, date: localDelivery.date, tourName: localDelivery.tourName }
+      : null;
+  }
+  const shippingCents = shipping ? shipping.priceCents : null;
   return {
     quote: {
       ...quote,
+      shipping,
+      ...(availableShippingModes ? { availableShippingModes } : {}),
+      ...(localDelivery ? { localDelivery } : {}),
       pricingVersion: PRICING_VERSION,
       pricing,
       ...(familyDiscountBasisPoints !== null ? { familyDiscountBasisPoints } : {}),
@@ -108,4 +131,33 @@ async function applyCommercialPricing(quote, familyEligible, options = {}) {
   };
 }
 
-module.exports = { PRICING_VERSION, applyCommercialPricing, needsManagerPricing, publicPricing };
+// Livraison locale renvoyée par le Manager : seulement ce que le panier affiche (aucun identifiant interne).
+const LOCAL_STATUSES = new Set(["OK", "DISABLED", "NO_CATALOGUE", "UNKNOWN_COMMUNE", "INELIGIBLE", "NO_DATE"]);
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+function publicLocalDelivery(raw) {
+  if (!raw || typeof raw !== "object" || !LOCAL_STATUSES.has(raw.status)) return null;
+  const text = (value, max = 100) => (typeof value === "string" ? value.slice(0, max) : "");
+  const commune = raw.commune && typeof raw.commune === "object"
+    ? { name: text(raw.commune.name), postalCode: text(raw.commune.postalCode, 5), inseeCode: text(raw.commune.inseeCode, 5) } : null;
+  const dates = (Array.isArray(raw.dates) ? raw.dates : [])
+    .filter((item) => item && ISO_DAY.test(item.date))
+    .slice(0, 20)
+    .map((item) => ({ date: item.date, tourName: text(item.tourName, 80), cutoffAt: text(item.cutoffAt, 40) }));
+  const result = {
+    enabled: raw.enabled === true,
+    status: raw.status,
+    baseCents: isCents(raw.baseCents) ? raw.baseCents : 0,
+    thresholdCents: isCents(raw.thresholdCents) ? raw.thresholdCents : null,
+    feeCents: isCents(raw.feeCents) ? raw.feeCents : null,
+    missingCents: isCents(raw.missingCents) ? raw.missingCents : 0,
+    ineligibleProductIds: (Array.isArray(raw.ineligibleProductIds) ? raw.ineligibleProductIds : []).filter((id) => typeof id === "string").slice(0, 100),
+    commune,
+    dates,
+    date: ISO_DAY.test(raw.date) ? raw.date : null,
+    tourName: raw.tourName ? text(raw.tourName, 80) : null
+  };
+  if (result.status === "OK" && (result.feeCents === null || !result.date)) return { ...result, status: "NO_DATE" };
+  return result;
+}
+
+module.exports = { PRICING_VERSION, applyCommercialPricing, needsManagerPricing, publicLocalDelivery, publicPricing };

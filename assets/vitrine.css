@@ -638,3 +638,38 @@
 .unit-price{margin:2px 0 0;color:var(--muted,#6b5f58);font-size:.8rem;font-weight:600}
 .unit-price[hidden]{display:none}
 .fiche-info>.fiche-unit-price{order:3;margin-top:4px;font-size:.9rem}
+
+/* Chantier 5 : service Croquettes, livraison locale et modes de remise (identité existante, sans refonte). */
+.croquettes-service{margin:28px 0;padding:28px clamp(20px,4vw,40px);border:1px solid var(--hair);border-radius:10px;background:var(--cream,#fffdf9)}
+.croquettes-service .kicker{margin:0 0 6px;color:var(--gold);font-size:.74rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.croquettes-service h2{margin:0;color:var(--wine);font-size:clamp(1.5rem,3.2vw,2.2rem)}
+.croquettes-service-signature{margin:6px 0 18px;color:var(--wine-deep);font-family:Lora,Georgia,serif;font-size:1.1rem;font-style:italic}
+.croquettes-service-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin:0;padding:0;list-style:none}
+.croquettes-service-points li{display:grid;gap:4px;padding:14px 16px;border-left:3px solid var(--gold);background:#fff;border-radius:0 8px 8px 0}
+.croquettes-service-points strong{color:var(--wine)}
+.croquettes-service-points span{color:var(--muted,#5f5550);font-size:.92rem;line-height:1.5}
+.croquettes-service-contact{margin:18px 0 0;font-size:.92rem}
+.croquettes-service-contact a{color:var(--wine);font-weight:700}
+.local-delivery{margin:0 0 32px;padding:24px clamp(20px,4vw,40px);border:1px solid var(--line,#e7dccd);border-radius:10px;background:#fff}
+.local-delivery h2{margin:0 0 14px;color:var(--wine);font-size:clamp(1.2rem,2.6vw,1.6rem)}
+.local-delivery h3{margin:22px 0 10px;color:var(--wine);font-size:1.05rem}
+.local-delivery-search label{display:block;margin:0 0 6px;font-weight:800;font-size:.9rem}
+.local-delivery-search div{display:flex;flex-wrap:wrap;gap:10px}
+.local-delivery-search input{flex:1 1 220px;min-height:46px;padding:10px 12px;border:1px solid var(--line,#e7dccd);border-radius:6px;font:inherit}
+.local-delivery-search .btn-primary{min-height:46px;padding:10px 20px;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}
+.local-delivery-result{margin-top:12px}
+.local-delivery-communes,.local-delivery-dates{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.local-delivery-communes li,.local-delivery-date{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:10px 14px;border:1px solid var(--line,#e7dccd);border-radius:7px}
+.local-delivery-communes strong,.local-delivery-date strong{color:var(--wine)}
+.local-delivery-date strong::first-letter{text-transform:uppercase}
+.local-delivery-state{margin-left:auto;font-size:.88rem;font-weight:700}
+.local-delivery-date--open .local-delivery-state{color:#2f6b3a}
+.local-delivery-date--full,.local-delivery-date--closed,.local-delivery-date--suspended,.local-delivery-date--past{opacity:.75}
+.local-delivery-miss{padding:10px 14px;border-left:4px solid var(--gold);background:var(--plate)}
+.local-delivery-note{margin:14px 0 0;color:var(--muted,#5f5550);font-size:.88rem}
+.fiche-remise{margin:16px 0 0;padding:14px 16px;border:1px solid var(--hair);border-radius:8px;background:var(--plate)}
+.fiche-remise-title{margin:0 0 6px;color:var(--wine);font-weight:800}
+.fiche-remise ul{display:grid;gap:6px;margin:0;padding-left:18px}
+.fiche-remise a{color:var(--wine);font-weight:700}
+.fiche-lead{margin:8px 0 0;font-size:.9rem}
+@media(max-width:560px){.local-delivery-state{margin-left:0;flex-basis:100%}}

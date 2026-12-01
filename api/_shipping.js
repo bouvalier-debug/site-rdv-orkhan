@@ -1,5 +1,8 @@
 const SHIPPING_MODES = Object.freeze({
   PICKUP: "pickup",
+  // Chantier 5 : livraison locale par tournée. Commune, tournées, dates, seuil et frais viennent d'Orkhan Manager :
+  // aucune valeur commerciale n'est fixée ici.
+  LOCAL_DELIVERY: "local-delivery",
   ANIMOCO_LIGHT_FR: "animoco-light-fr",
   ANIMOCO_LIGHT_BE: "animoco-light-be",
   MONDIAL_RELAY_PICKUP: "mondial-relay-pickup",
@@ -85,7 +88,8 @@ function mondialRelayConfigured(profile, config = SHIPPING_CONFIG) {
 }
 
 function availableShippingModes(profile, config = SHIPPING_CONFIG) {
-  if (profile.kind === "pickup-only") return [SHIPPING_MODES.PICKUP];
+  // Chantier 5 : la livraison locale est retirée ensuite si le Manager l'indique fermée (interrupteur général).
+  if (profile.kind === "pickup-only") return [SHIPPING_MODES.PICKUP, SHIPPING_MODES.LOCAL_DELIVERY];
   if (profile.kind === "parcel") {
     return mondialRelayConfigured(profile, config)
       ? [SHIPPING_MODES.PICKUP, SHIPPING_MODES.MONDIAL_RELAY_PICKUP, SHIPPING_MODES.MONDIAL_RELAY_HOME]
@@ -129,6 +133,13 @@ function calculateShipping(profile, selection = {}, config = SHIPPING_CONFIG) {
       return { error: "invalid_pickup_timing", availableModes: modes };
     }
     return { mode, priceCents: 0, ...(selection.pickupTiming ? { pickupTiming: selection.pickupTiming } : {}), availableModes: modes };
+  }
+  if (mode === SHIPPING_MODES.LOCAL_DELIVERY) {
+    const inseeCode = typeof selection.inseeCode === "string" ? selection.inseeCode.replace(/\s/g, "").toUpperCase() : "";
+    if (!/^\d[\dAB]\d{3}$/.test(inseeCode)) return { error: "local_delivery_commune_required", availableModes: modes };
+    const date = typeof selection.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(selection.date) ? selection.date : null;
+    // Frais provisoires : remplacés par ceux du Manager (api/_cart-pricing.js), seule source du tarif.
+    return { mode, inseeCode, date, priceCents: 0, pendingManager: true, availableModes: modes };
   }
   if (mode === SHIPPING_MODES.ANIMOCO_LIGHT_FR || mode === SHIPPING_MODES.ANIMOCO_LIGHT_BE) {
     const country = mode.endsWith("-fr") ? "FR" : "BE";

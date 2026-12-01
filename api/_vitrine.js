@@ -101,6 +101,25 @@ const ON_REQUEST_NOTICE = [
   "La date de disponibilité pour le retrait à l'élevage vous sera communiquée par SMS ou par e-mail."
 ];
 
+// Chantier 5 : modes de remise d'une fiche. Retrait gratuit toujours ; livraison locale seulement si le service est
+// ouvert dans Orkhan Manager et le format autorisé. Seuil et frais ne sont pas écrits ici : ils viennent du Manager, en
+// direct, dans le panier et sur la page Croquettes (aucun montant figé dans une page mise en cache).
+const LOCAL_DELIVERY_ANCHOR = "/rayons/alimentation/croquettes/#livraison-locale";
+
+function leadTimeText(variant) {
+  if (!Number.isSafeInteger(variant.supplyLeadDays) || variant.supplyLeadDays <= 0) return "";
+  return `Approvisionnement spécifique : prévoir environ ${variant.supplyLeadDays} jours avant la remise si l’article n’est pas en stock.`;
+}
+
+function remiseModesHtml(catalogue, variants, current) {
+  const anyLocal = variants.some((variant) => variant.localDelivery);
+  const local = anyLocal
+    ? `<li data-fiche-local${current.localDelivery ? "" : " hidden"}><strong>Livraison locale</strong> selon le calendrier des tournées, dans les communes desservies. <a href="${LOCAL_DELIVERY_ANCHOR}">Vérifier ma commune et les prochaines dates</a></li>`
+    : "";
+  const lead = current.leadText || variants.some((variant) => variant.leadText) ? `<p class="fiche-lead" data-fiche-lead${current.leadText ? "" : " hidden"}>${escapeHtml(current.leadText || "")}</p>` : "";
+  return `<div class="fiche-remise"><p class="fiche-remise-title">Modes de remise</p><ul><li class="fiche-pickup"><strong>Retrait gratuit à l’élevage</strong>, sans minimum d’achat, sur rendez-vous.</li>${local}</ul>${lead}</div>`;
+}
+
 function onRequestNoticeHtml(hidden) {
   return `<div class="fiche-on-request" data-fiche-on-request${hidden ? " hidden" : ""}><p><strong>${ON_REQUEST_NOTICE[0]}</strong></p><p>${escapeHtml(ON_REQUEST_NOTICE[1])}</p><p>${escapeHtml(ON_REQUEST_NOTICE[2])}</p></div>`;
 }
@@ -815,6 +834,31 @@ function renderAlimentationRayon(catalogue, rayon) {
   });
 }
 
+// Chantier 5 : présentation permanente du service Croquettes (décision 01) et, si le service est ouvert dans Orkhan
+// Manager, vérification de commune et calendrier des quatre prochaines semaines (assets/livraison-locale.js, données
+// lues en direct : aucun seuil, frais, commune ni date n'est écrit dans cette page mise en cache). Aucun fournisseur,
+// aucune promesse médicale ou nutritionnelle, aucun abonnement.
+function croquettesServiceHtml(catalogue) {
+  const local = catalogue.localDeliveryEnabled === true;
+  const points = [
+    ["Des prix compétitifs", "Des tarifs étudiés, sans abonnement ni engagement : vous commandez quand vous le souhaitez."],
+    ...(local ? [["La livraison locale", "Livraison à domicile selon le calendrier des tournées, dans les communes desservies. Livraison gratuite dès un montant d’achat, sinon une petite participation : les conditions exactes s’affichent ci-dessous et au panier."]] : []),
+    ["Le retrait gratuit à l’élevage", "Sans minimum d’achat, sur rendez-vous."],
+    ["Un accompagnement personnalisé", "Calcul de ration, estimation du budget et fiche Orkhan Nutrition pour vous aider à choisir. Ce sont des repères informatifs : pour toute question de santé, votre vétérinaire reste votre interlocuteur."],
+    ["Ouvert à tous les propriétaires de chiens", "Quelle que soit sa race, que votre chien vienne de mon élevage ou non."]
+  ];
+  const list = points.map(([title, text]) => `<li><strong>${escapeHtml(title)}</strong><span>${escapeHtml(text)}</span></li>`).join("");
+  const delivery = local
+    ? `<section class="local-delivery" id="livraison-locale" aria-labelledby="livraison-locale-title" data-local-delivery><h2 id="livraison-locale-title">Livraison locale : votre commune est-elle desservie ?</h2>`
+      + `<form class="local-delivery-search" data-local-delivery-form role="search"><label for="livraison-commune">Commune ou code postal</label><div><input id="livraison-commune" name="commune" type="search" autocomplete="address-level2" inputmode="search" minlength="2" maxlength="60" placeholder="Ex. 59234 ou Monchecourt" required><button type="submit" class="btn-primary">Vérifier</button></div></form>`
+      + `<div class="local-delivery-result" data-local-delivery-result aria-live="polite"></div>`
+      + `<h3>Prochaines tournées</h3><div class="local-delivery-calendar" data-local-delivery-calendar aria-live="polite"><p>Chargement du calendrier…</p></div>`
+      + `<p class="local-delivery-note">Les dates tiennent compte des heures limites de commande, des fermetures et des places disponibles. La date de livraison de votre commande est confirmée au panier, selon la disponibilité de tous vos articles.</p></section>`
+    : "";
+  return `<section class="croquettes-service" aria-labelledby="croquettes-service-title"><p class="kicker">Le service Croquettes</p><h2 id="croquettes-service-title">Bien plus qu’un sac de croquettes.</h2><p class="croquettes-service-signature">Ses croquettes. Ses besoins. Votre budget.</p><ul class="croquettes-service-points">${list}</ul>`
+    + `<p class="croquettes-service-contact">Une question ? Contactez-moi au <a href="tel:+33327990364">03 27 99 03 64</a> ou via <a href="https://www.dynastiedorkhan.com/contact/">le formulaire de contact</a>. <a href="/conditions-generales-de-vente/">Conditions générales de vente</a>.</p></section>${delivery}`;
+}
+
 // /rayons/alimentation/<rubrique>/ (toute la rubrique) et /rayons/alimentation/<rubrique>/<marque>/ (une marque).
 function renderAlimentation(catalogue, rubriqueKey, brandSlug) {
   const rubrique = rubriqueByKey(rubriqueKey);
@@ -838,13 +882,15 @@ function renderAlimentation(catalogue, rubriqueKey, brandSlug) {
     const filters = rubrique.key === "croquettes" ? recipeFilters(items, { showBrand: !card }) : "";
     listing = `${filters}${sortBar(items)}<div class="product-grid">${items.map((fiche, index) => ficheTile(fiche, index)).join("")}</div>${filters ? recipeEmpty(items, { showBrand: !card }) : ""}`;
   }
-  const scripts = (listing.includes("data-recipe-filters") ? '<script src="/assets/recipe-filters.js" defer></script>' : "") + (listing.includes("data-sort-bar") ? '<script src="/assets/product-sort.js" defer></script>' : "");
+  const service = rubrique.key === "croquettes" && !card ? croquettesServiceHtml(catalogue) : "";
+  const scripts = (listing.includes("data-recipe-filters") ? '<script src="/assets/recipe-filters.js" defer></script>' : "") + (listing.includes("data-sort-bar") ? '<script src="/assets/product-sort.js" defer></script>' : "")
+    + (service.includes("data-local-delivery") ? '<script src="/assets/livraison-locale.js" defer></script>' : "");
   return page({
     title: `${title} | Boutique Dynastie d'Orkhan`,
     description: card ? `${rubrique.label} ${card.name} : tous les produits de la marque à la boutique de l'Élevage de la Dynastie d'Orkhan.` : `${rubrique.all} de la boutique de l'Élevage de la Dynastie d'Orkhan, toutes marques.`,
     canonical: card ? `${base}${card.slug}/` : base,
     hero: heroHtml(title, card ? `Tous les produits ${card.name} en ${rubrique.label.toLocaleLowerCase("fr")}` : "Toutes les marques", true, null, { eyebrow: `Rayon ${rayon.label}`, shots: shotsOf(items) }),
-    body: `${rayonsNav(rayon.key)}${crumbs}${card ? offerBanner(catalogue, items, { linkToBrand: false }) : ""}<section class="rayon-listing" aria-label="${escapeHtml(title)}">${listing}</section>${rubrique.key === "croquettes" && items.length ? toolsHtml(true) : ""}`,
+    body: `${rayonsNav(rayon.key)}${crumbs}${card ? offerBanner(catalogue, items, { linkToBrand: false }) : ""}${service}<section class="rayon-listing" aria-label="${escapeHtml(title)}">${listing}</section>${rubrique.key === "croquettes" && items.length ? toolsHtml(true) : ""}`,
     scripts
   });
 }
@@ -917,6 +963,9 @@ function renderFiche(catalogue, slug) {
     maxQuantity: variant.purchasable && ["in_stock", "low_stock", "on_request"].includes(variant.state) ? variant.maxOrderQuantity : 0,
     variantOptions: variant.variantOptions,
     photos: variant.photos.length ? variant.photos : fiche.photos,
+    // Chantier 5 : livraison locale possible pour ce format (service ouvert dans OM et fiche autorisée), délai propre.
+    localDelivery: catalogue.localDeliveryEnabled === true && variant.localDelivery === true && !variant.giftOnly,
+    leadText: leadTimeText(variant),
     // Énergie du format affiché, jamais déduite d'un autre format ni du poids du sac.
     ...(croquettes ? { rationHref: rationCalculatorHref(variant.energyKcalPerKg, variant.reference), rationEnergy: rationEnergy(variant.energyKcalPerKg), budgetHref: budgetHref(variant.reference) } : {})
   }));
@@ -936,7 +985,7 @@ function renderFiche(catalogue, slug) {
     ? '<p class="fiche-on-request">Produit sur commande, non achetable directement en ligne. <a href="https://www.dynastiedorkhan.com/contact/">Contactez-nous</a> pour en parler.</p>'
     : `<div class="fiche-buy"><label>Quantité<input type="number" data-fiche-quantity min="1" max="${Math.max(current.maxQuantity, 1)}" value="1"${current.maxQuantity ? "" : " disabled"}></label><button type="button" class="btn-primary" data-fiche-add${current.maxQuantity ? "" : " disabled"}>Ajouter au panier</button></div>`
       + (fiche.variants.some((variant) => variant.onRequest) ? onRequestNoticeHtml(current.state !== "on_request") : "")
-      + '<p class="fiche-pickup">Retrait gratuit à l’élevage, sur rendez-vous.</p>';
+      + remiseModesHtml(catalogue, variants, current);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: fiche.name, sku: current.reference,
     ...(fiche.description ? { description: fiche.description.slice(0, 500) } : {}),

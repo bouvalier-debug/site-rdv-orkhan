@@ -4,6 +4,7 @@ const { cartCatalog } = require("./_cart-catalogue");
 const { applyCommercialPricing } = require("./_cart-pricing");
 const { chipNumbers, familyCodeInput, resolveFamilyEligibility } = require("./_family-benefit");
 const { clientIp, consumeRequest } = require("./_family-eligibility");
+const { createManagerClient } = require("./_orkhan-shop-orders");
 
 function send(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -76,8 +77,42 @@ async function quoteCartRequest(input, options = {}) {
   }) } };
 }
 
+// Chantier 5 : calendrier des tournées et recherche de commune, servis par cette même fonction (pas de fonction
+// Vercel supplémentaire). Paramètres lus en direct dans Orkhan Manager, sans cache ; aucune donnée enregistrée.
+async function localDeliveryRequest(body, options = {}) {
+  const action = body.action === "delivery-communes" ? "communes" : "overview";
+  const query = typeof body.query === "string" ? body.query.trim().slice(0, 60) : "";
+  try {
+    const manager = options.manager || createManagerClient(options.managerOptions);
+    const raw = await manager.localDelivery(action === "communes" ? { action, query } : { action });
+    const money = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : null);
+    const text = (value, max = 100) => (typeof value === "string" ? value.slice(0, max) : "");
+    if (action === "communes") {
+      return { enabled: raw.enabled === true, communes: (Array.isArray(raw.communes) ? raw.communes : []).slice(0, 20).map((item) => ({
+        name: text(item.name), postalCode: text(item.postalCode, 5), inseeCode: text(item.inseeCode, 5),
+        freeThresholdCents: money(item.freeThresholdCents), feeCents: money(item.feeCents),
+        tours: (Array.isArray(item.tours) ? item.tours : []).map((tour) => text(tour, 80)).slice(0, 10)
+      })) };
+    }
+    return {
+      enabled: raw.enabled === true,
+      calendar: (Array.isArray(raw.calendar) ? raw.calendar : []).slice(0, 60).map((item) => ({
+        date: text(item.date, 10), tourName: text(item.tourName, 80), status: text(item.status, 12), cutoffAt: text(item.cutoffAt, 40), extra: item.extra === true
+      })),
+      zones: (Array.isArray(raw.zones) ? raw.zones : []).slice(0, 10).map((zone) => ({ name: text(zone.name, 80), freeThresholdCents: money(zone.freeThresholdCents), feeCents: money(zone.feeCents) }))
+    };
+  } catch (error) {
+    console.error("Livraison locale du Manager indisponible", error?.status || error?.name || "erreur");
+    return { error: "local_delivery_info_unavailable", status: 503 };
+  }
+}
+
 async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "method_not_allowed" });
+  if (req.body?.action === "delivery-overview" || req.body?.action === "delivery-communes") {
+    const result = await localDeliveryRequest(req.body);
+    return send(res, result.error ? result.status : 200, result);
+  }
   const familyProof = chipNumbers(req.body?.items, req.body?.familyChipNumber).length || familyCodeInput(req.body?.familyCode);
   if (familyProof && !consumeRequest(clientIp(req))) {
     return send(res, 429, { error: "rate_limited" });
@@ -89,3 +124,4 @@ async function handler(req, res) {
 
 module.exports = handler;
 module.exports.quoteCartRequest = quoteCartRequest;
+module.exports.localDeliveryRequest = localDeliveryRequest;
