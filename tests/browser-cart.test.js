@@ -292,23 +292,63 @@ test("Renouveler ma commande : le lien prérempli le panier sans prix, une seule
   const store = storeWithIds();
   const replaced = [];
   const root = { location: { search: "?renouveler=ownat-10kg&qte=2", pathname: "/panier/", hash: "" }, history: { replaceState: (...args) => replaced.push(args[2]) } };
-  assert.equal(applyRenewalLink(root, store), true);
+  assert.equal(applyRenewalLink(root, store), "added");
   assert.deepEqual(store.getItems().map(({ productId, quantity }) => ({ productId, quantity })), [{ productId: "ownat-10kg", quantity: 2 }]);
   assert.deepEqual(replaced, ["/panier/"]);
-  // Actualisation de la page : rien n'est ajouté une seconde fois.
-  assert.equal(applyRenewalLink(root, store), false);
+  assert.equal(applyRenewalLink(root, store), "present");
   assert.equal(store.count(), 2);
 });
 
-test("Renouveler ma commande : références invalides ou quantités hors bornes ne cassent pas le panier", () => {
+test("Renouveler ma commande : un panier existant n'est ni écrasé ni dupliqué", () => {
   const { applyRenewalLink } = require("../assets/cart");
   const at = (search) => ({ location: { search, pathname: "/panier/", hash: "" }, history: { replaceState() {} } });
+  const store = storeWithIds();
+  store.add({ productId: "soopa-friandises", quantity: 3 });
+  store.add({ productId: "opti-life-12kg", quantity: 1 });
+  assert.equal(applyRenewalLink(at("?renouveler=ownat-10kg&qte=2"), store), "added");
+  assert.deepEqual(store.getItems().map(({ productId, quantity }) => [productId, quantity]), [["soopa-friandises", 3], ["opti-life-12kg", 1], ["ownat-10kg", 2]]);
+  // Article déjà au panier (quantité choisie par le client) : conservé tel quel, sans ligne en double.
+  assert.equal(applyRenewalLink(at("?renouveler=opti-life-12kg&qte=5"), store), "present");
+  assert.equal(store.getItems().filter((item) => item.productId === "opti-life-12kg").length, 1);
+  assert.equal(store.getItems().find((item) => item.productId === "opti-life-12kg").quantity, 1);
+});
+
+test("Renouveler ma commande : médailles Red Dingo, références invalides et quantités hors limites", () => {
+  const { applyRenewalLink, MAX_QUANTITY } = require("../assets/cart");
+  const at = (search) => ({ location: { search, pathname: "/panier/", hash: "" }, history: { replaceState() {} } });
+  const dingo = storeWithIds();
+  dingo.add({ productId: "red-dingo:rd-1", quantity: 1, options: { size: "S" } });
+  assert.equal(applyRenewalLink(at("?renouveler=ownat-10kg"), dingo), "conflict");
+  assert.equal(dingo.count(), 1);
   const bad = storeWithIds();
-  assert.equal(applyRenewalLink(at("?renouveler=../../etc&qte=1"), bad), false);
-  assert.equal(applyRenewalLink(at("?renouveler="), bad), false);
-  assert.equal(applyRenewalLink(at("?autre=1"), bad), false);
+  for (const search of ["?renouveler=../../etc", "?renouveler=Animoco", "?renouveler=animoco", "?renouveler=cosmetics:bye", "?renouveler=red-dingo:x"]) assert.equal(applyRenewalLink(at(search), bad), "invalid", search);
+  assert.equal(applyRenewalLink(at("?renouveler="), bad), "none");
+  assert.equal(applyRenewalLink(at("?autre=1"), bad), "none");
   assert.equal(bad.count(), 0);
-  const clamped = storeWithIds();
-  assert.equal(applyRenewalLink(at("?renouveler=opti-life-12kg&qte=99"), clamped), true);
-  assert.equal(clamped.count(), 1);
+  const big = storeWithIds();
+  assert.equal(applyRenewalLink(at("?renouveler=opti-life-12kg&qte=" + (MAX_QUANTITY + 1)), big), "added");
+  assert.equal(big.count(), 1);
+  assert.equal(applyRenewalLink(at("?renouveler=ownat:12kg&qte=" + MAX_QUANTITY), big), "added");
+  assert.equal(big.count(), 1 + MAX_QUANTITY);
+});
+
+test("Renouveler ma commande : branché sur le démarrage de la page panier, avec message d'information", () => {
+  const storage = memoryStorage();
+  const notices = [];
+  const page = { before: (node) => notices.push(node), dataset: {} };
+  const root = {
+    localStorage: storage,
+    location: { search: "?renouveler=ownat-10kg&qte=3", pathname: "/panier/", hash: "" },
+    history: { replaceState() {} },
+    document: {
+      querySelector: (selector) => selector === "[data-cart-page]" ? page : null,
+      querySelectorAll: () => [],
+      createElement: () => ({ setAttribute() {}, className: "", textContent: "" }),
+      getElementById: () => null
+    },
+    addEventListener() {}
+  };
+  try { autoInit(root); } catch { /* l'affichage détaillé du panier n'est pas simulé ici */ }
+  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)).items.map((item) => [item.productId, item.quantity]), [["ownat-10kg", 3]]);
+  assert.match(notices[0].textContent, /rien n’est commandé/);
 });

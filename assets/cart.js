@@ -1259,27 +1259,49 @@
     return outcome;
   }
 
-  // Lien « Renouveler ma commande » reçu d'Orkhan Nutrition : ouvre le panier avec l'article (référence du catalogue et
-  // quantité de 1 à 6). Aucun prix dans le lien : le devis du Manager calcule prix, stock, promotions, Avantage Famille et
-  // livraison au moment de la commande. Idempotent (une actualisation n'ajoute rien) ; jamais de commande automatique.
-  const RENEWAL_REFERENCE = /^[a-z0-9][a-z0-9-]{1,119}$/;
+  // Lien « Renouveler ma commande » reçu d'Orkhan Nutrition : ouvre le panier avec l'article (référence du catalogue,
+  // même format que le Manager). La quantité reste dans la limite commerciale d'une ligne (MAX_QUANTITY, identique au devis
+  // serveur). Aucun prix dans le lien : le devis calcule prix, stock, promotions, Avantage Famille et livraison à la
+  // commande. Le panier existant n'est jamais modifié : article déjà présent = rien n'est ajouté ; médailles Red Dingo =
+  // rien n'est ajouté (commande séparée). Jamais de commande automatique.
+  const RENEWAL_REFERENCE = /^[a-z0-9]+([-:][a-z0-9]+)*$/;
   function applyRenewalLink(root, store) {
     const search = root && root.location && root.location.search;
-    if (!search) return false;
+    if (!search) return "none";
     const params = new URLSearchParams(search);
-    const reference = (params.get("renouveler") || "").trim().toLowerCase();
-    if (!reference) return false;
+    const reference = (params.get("renouveler") || "").trim();
+    if (!reference) return "none";
     if (root.history && typeof root.history.replaceState === "function") root.history.replaceState(null, "", root.location.pathname + (root.location.hash || ""));
-    if (!RENEWAL_REFERENCE.test(reference) || store.getItems().some((item) => item.productId === reference)) return false;
+    if (!RENEWAL_REFERENCE.test(reference) || reference.length > 80 || reference === "animoco" || /^(cosmetics|red-dingo):/.test(reference)) return "invalid";
+    const items = store.getItems();
+    if (items.some((item) => /^red-dingo:/i.test(item.productId))) return "conflict";
+    if (items.some((item) => item.productId === reference)) return "present";
     const quantity = Number(params.get("qte"));
-    store.add({ productId: reference, quantity: Number.isInteger(quantity) && quantity >= 1 && quantity <= 6 ? quantity : 1 });
-    return true;
+    store.add({ productId: reference, quantity: Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY ? quantity : 1 });
+    return "added";
   }
+
+  const RENEWAL_MESSAGES = Object.freeze({
+    added: "J’ai préparé votre panier pour renouveler ces croquettes. Vérifiez la quantité, le prix du jour et la livraison : rien n’est commandé tant que vous ne validez pas.",
+    present: "Ces croquettes sont déjà dans votre panier : je n’ai rien modifié. Vérifiez la quantité avant de valider.",
+    conflict: "Votre panier contient des médailles Red Dingo gravées, qui se commandent séparément. Je n’ai pas ajouté les croquettes : finalisez d’abord cette commande, puis renouvelez avec le même lien.",
+    invalid: "Ce lien de renouvellement n’est pas valide. Vous pouvez retrouver les croquettes dans la boutique."
+  });
 
   function autoInit(root) {
     const store = createCartStore({ storage: root.localStorage });
     updateCounters(root.document, store.count());
-    if (root.document.querySelector("[data-cart-page]")) initCartPage(root, { store });
+    const cartPage = root.document.querySelector("[data-cart-page]");
+    // Lien de renouvellement : appliqué avant l'affichage du panier, qui calcule ensuite prix, stock et livraison.
+    const renewal = cartPage ? applyRenewalLink(root, store) : "none";
+    if (RENEWAL_MESSAGES[renewal] && typeof root.document.createElement === "function") {
+      const notice = root.document.createElement("p");
+      notice.className = "cart-status";
+      notice.setAttribute("role", "status");
+      notice.textContent = RENEWAL_MESSAGES[renewal];
+      cartPage.before(notice);
+    }
+    if (cartPage) initCartPage(root, { store });
     if (typeof root.addEventListener === "function") {
       root.addEventListener("storage", (event) => {
         if (event.key !== STORAGE_KEY && event.key !== null) return;
