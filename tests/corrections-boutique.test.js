@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { createCartStore, deliveryDelayLines, PICKUP_APPOINTMENT_NOTE } = require("../assets/cart");
+const { createCartStore, deliveryDelayLines, requiredCustomerFields, PICKUP_APPOINTMENT_NOTE } = require("../assets/cart");
 const { addLineGuarded, mixConflict } = require("../assets/product-cart");
 const vitrine = require("../api/_vitrine");
 
@@ -67,8 +67,11 @@ test("A2 : les lignes s'affichent avant le devis, avec un nom de repli et un pri
   assert.match(read("panier/index.html"), /\[data-cart-page\]\[data-empty\] \.customer-card,\[data-cart-page\]\[data-empty\] \.cart-summary\{display:none\}/);
 });
 
-test("A4 : le pays est masqué en retrait gratuit seul et revient avec une expédition", () => {
-  assert.match(read("assets/cart.js"), /ADDRESS_FIELDS\.includes\(field\.name\) \|\| field\.name === "country"\) field\.closest\("label"\)\.hidden = pickup/);
+test("A4 (révisé) : adresse de facturation et pays affichés quel que soit le mode de remise, facultatifs en retrait", () => {
+  const source = read("assets/cart.js");
+  assert.ok(!source.includes('field.closest("label").hidden = pickup'));
+  assert.deepEqual(requiredCustomerFields("pickup"), ["firstName", "lastName", "email", "phone"]);
+  assert.ok(requiredCustomerFields("local-delivery").includes("address") && requiredCustomerFields("local-delivery").includes("country"));
 });
 
 test("A5 A6 : retrait sur rendez-vous expliqué sans formulaire de visite, aucune promesse de délai de retrait", () => {

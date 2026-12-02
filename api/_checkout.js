@@ -86,6 +86,15 @@ function validateCustomer(value, shippingMode) {
   return { customer };
 }
 
+// Adresse de livraison différente de la facturation (livraison locale, France) : champs nettoyés, jamais transmis tels quels.
+function validDeliveryAddress(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const address = { address: cleanString(value.address), postalCode: cleanString(value.postalCode, 20), city: cleanString(value.city, 120), country: "FR" };
+  const extra = cleanString(value.addressExtra);
+  if (!address.address || !address.postalCode || !address.city) return null;
+  return extra ? { ...address, addressExtra: extra } : address;
+}
+
 function shippingCountryMatches(mode, country) {
   if (mode === "animoco-light-fr") return country === "FR";
   if (mode === "animoco-light-be") return country === "BE";
@@ -116,7 +125,7 @@ function stripeLines(lines, quote) {
   return [{ productId: "articles", name: "Articles", quantity: 1, unitPriceCents: net, subtotalCents: net }];
 }
 
-function shippingSnapshot(selection, quoteShipping) {
+function shippingSnapshot(selection, quoteShipping, deliveryAddress = null) {
   return {
     mode: quoteShipping.mode,
     priceCents: quoteShipping.priceCents,
@@ -125,7 +134,7 @@ function shippingSnapshot(selection, quoteShipping) {
     ...(quoteShipping.pickupTiming ? { pickupTiming: quoteShipping.pickupTiming } : {}),
     ...(quoteShipping.mode === "local-delivery" ? { inseeCode: quoteShipping.inseeCode, date: quoteShipping.date } : {}),
     ...(selection?.relayPoint ? { relayPoint: selection.relayPoint } : {}),
-    ...(selection?.address ? { address: selection.address } : {})
+    ...(quoteShipping.mode === "local-delivery" && deliveryAddress ? { address: deliveryAddress } : {})
   };
 }
 
@@ -148,7 +157,13 @@ async function executeCheckout(input, options = {}) {
   }
   const customerResult = validateCustomer(input.customer, input.shipping.mode);
   if (customerResult.error) return { ...customerResult, status: 400 };
-  if (!shippingCountryMatches(input.shipping.mode, customerResult.customer.country)) {
+  // Livraison locale à une autre adresse : cette adresse (France) remplace la facturation pour le contrôle du pays.
+  let deliveryAddress = null;
+  if (input.shipping.mode === "local-delivery" && input.shipping.address !== undefined) {
+    deliveryAddress = validDeliveryAddress(input.shipping.address);
+    if (!deliveryAddress) return { error: "delivery_address_mismatch", status: 409 };
+  }
+  if (!shippingCountryMatches(input.shipping.mode, deliveryAddress ? "FR" : customerResult.customer.country)) {
     return { error: "shipping_country_mismatch", status: 400 };
   }
 
@@ -194,7 +209,7 @@ async function executeCheckout(input, options = {}) {
     shippingCents: quote.shipping.priceCents,
     totalCents: quote.totalCents,
     lines,
-    shipping: shippingSnapshot(input.shipping, quote.shipping),
+    shipping: shippingSnapshot(input.shipping, quote.shipping, deliveryAddress),
     customer: customerResult.customer,
     dynastieFamilyEligible: familyEligible,
     legalVersion: SHOP_LEGAL_CURRENT_VERSION,

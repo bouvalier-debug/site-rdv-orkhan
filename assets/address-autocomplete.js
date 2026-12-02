@@ -143,18 +143,20 @@
 
   // Champ « Adresse » du formulaire de coordonnées : la suggestion remplit adresse, code postal et commune (et le pays
   // France). Désactivée pour un pays étranger ; tous les champs restent modifiables, le complément reste indépendant.
-  function mountAddressField(form, { onPick, fetch: fetcher } = {}) {
-    const input = form.querySelector('[name="address"]');
+  function mountAddressField(form, { onPick, fetch: fetcher, names = {} } = {}) {
+    const field = { address: "address", postalCode: "postalCode", city: "city", country: "country", ...names };
+    const input = form.querySelector(`[name="${field.address}"]`);
     if (!input) return null;
-    const country = form.querySelector('[name="country"]');
+    // Adresse de livraison (France seulement) : aucun champ pays ; facturation : liée au pays choisi.
+    const country = field.country ? form.querySelector(`[name="${field.country}"]`) : null;
     return attachSuggestions(input, {
       enabled: () => !country || country.value === "" || country.value === "FR",
       fetchItems: (value, options) => fetchAddressSuggestions(value, { ...options, fetch: fetcher }),
       onPick: (item) => {
-        setField(form, "address", item.address);
-        setField(form, "postalCode", item.postalCode);
-        setField(form, "city", item.city);
-        if (country && country.value !== "FR") setField(form, "country", "FR");
+        setField(form, field.address, item.address);
+        setField(form, field.postalCode, item.postalCode);
+        setField(form, field.city, item.city);
+        if (country && country.value !== "FR") setField(form, field.country, "FR");
         if (onPick) onPick({ inseeCode: item.inseeCode, name: item.city, postalCode: item.postalCode });
       }
     });

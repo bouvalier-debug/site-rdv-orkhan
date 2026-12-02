@@ -355,8 +355,19 @@
     return { ...payload, ...familyProofPayload(familyChipNumber) };
   }
 
-  function buildCheckoutPayload(items, shipping, customer, checkoutAttemptId, familyChipNumber = "") {
+  // Adresse de livraison différente (livraison locale seulement) : jointe à la commande, jamais au devis.
+  function deliveryAddressPayload(shipping, delivery) {
+    if (!shipping || shipping.mode !== "local-delivery" || !delivery) return null;
+    const clean = (value) => String(value == null ? "" : value).trim();
+    const address = { address: clean(delivery.address), postalCode: clean(delivery.postalCode), city: clean(delivery.city), country: "FR" };
+    if (clean(delivery.addressExtra)) address.addressExtra = clean(delivery.addressExtra);
+    return address;
+  }
+
+  function buildCheckoutPayload(items, shipping, customer, checkoutAttemptId, familyChipNumber = "", deliveryAddress = null) {
     const payload = buildQuotePayload(items, shipping, familyChipNumber);
+    const different = deliveryAddressPayload(shipping, deliveryAddress);
+    if (different && payload.shipping) payload.shipping = { ...payload.shipping, address: different };
     payload.customer = sanitizeCustomer(customer);
     payload.checkoutAttemptId = checkoutAttemptId;
     payload.legalAcceptance = { version: SHOP_LEGAL_CURRENT_VERSION, accepted: true };
@@ -614,15 +625,28 @@
     function updateCustomerRequirements() {
       const required = new Set(requiredCustomerFields(selectedShipping?.mode));
       const pickup = selectedShipping?.mode === "pickup";
-      customerForm.querySelectorAll("[name]").forEach((field) => {
-        field.required = required.has(field.name);
-        // Lot A (K2) : en retrait, l'adresse n'est pas demandée ; les champs sont seulement masqués à l'affichage.
-        // Lot A4 : le pays disparaît aussi en retrait gratuit ; il revient si une expédition autorisée est choisie.
-        if (ADDRESS_FIELDS.includes(field.name) || field.name === "country") field.closest("label").hidden = pickup;
-      });
+      // Adresse de facturation affichée quel que soit le mode de remise. Facultative en retrait : un client peut préférer
+      // qu'aucune adresse ne figure sur sa facture ; obligatoire pour une livraison.
+      customerForm.querySelectorAll("[name]").forEach((field) => { field.required = required.has(field.name); });
       const addressHint = customerForm.querySelector("[data-address-hint]");
-      if (addressHint) addressHint.hidden = pickup;
+      if (addressHint) addressHint.textContent = !selectedShipping
+        ? "Adresse de facturation : obligatoire pour une livraison, facultative pour un retrait à l’élevage (si vous préférez qu’aucune adresse ne figure sur votre facture, choisissez le retrait et laissez ces champs vides). En commençant à la saisir, vous pouvez choisir une proposition ; la saisie manuelle fonctionne toujours."
+        : pickup
+        ? "Adresse de facturation facultative pour un retrait à l’élevage : elle figurera sur votre facture. Si vous préférez qu’aucune adresse n’y figure, laissez ces champs vides. En commençant à la saisir, vous pouvez choisir une proposition ; la saisie manuelle fonctionne toujours (adresse récente, étrangère…)."
+        : "Adresse requise pour une livraison. En commençant à la saisir, vous pouvez choisir une proposition : les champs restent modifiables et la saisie manuelle fonctionne toujours (adresse récente, étrangère…).";
+      // Livraison locale : l'adresse de facturation sert de livraison, sauf demande d'une autre adresse.
+      const local = selectedShipping?.mode === "local-delivery";
+      if (deliveryBlock) deliveryBlock.hidden = !local;
+      const different = Boolean(local && deliveryToggle?.checked);
+      if (deliveryFields) deliveryFields.hidden = !different;
+      deliveryFields?.querySelectorAll("input[name]").forEach((field) => { field.required = different && field.name !== "deliveryAddressExtra"; });
     }
+
+    const deliveryBlock = customerForm.querySelector("[data-delivery-different]");
+    const deliveryToggle = customerForm.querySelector("[data-delivery-toggle]");
+    const deliveryFields = customerForm.querySelector("[data-delivery-fields]");
+    const deliveryValue = (name) => customerForm.querySelector(`[name="${name}"]`)?.value || "";
+    const deliveryAddress = () => deliveryToggle?.checked ? { address: deliveryValue("deliveryAddress"), addressExtra: deliveryValue("deliveryAddressExtra"), postalCode: deliveryValue("deliveryPostalCode"), city: deliveryValue("deliveryCity") } : null;
 
     function restoreCustomer() {
       const customer = customerStore.get();
@@ -1074,7 +1098,13 @@
         localCommune = commune;
         localDate = "";
         // L'adresse de livraison doit être dans cette commune : code postal, ville et pays sont préremplis.
-        for (const [field, value] of [["postalCode", commune.postalCode], ["city", commune.name], ["country", "FR"]]) {
+        if (deliveryToggle?.checked) {
+          // Autre adresse de livraison : la commune choisie renseigne la livraison, jamais la facturation.
+          for (const [field, value] of [["deliveryPostalCode", commune.postalCode], ["deliveryCity", commune.name]]) {
+            const input = customerForm.querySelector(`[name="${field}"]`);
+            if (input) input.value = value;
+          }
+        } else for (const [field, value] of [["postalCode", commune.postalCode], ["city", commune.name], ["country", "FR"]]) {
           const input = customerForm.querySelector(`[name="${field}"]`);
           if (input) input.value = value;
           customerStore.setField(field, value);
@@ -1132,8 +1162,9 @@
       if (event.key === "Enter" && event.target.dataset?.localQuery !== undefined) { event.preventDefault(); searchCommunes(); }
     });
     customerForm.addEventListener("input", (event) => {
-      if (["address", "postalCode", "city", "country"].includes(event.target.name)) addressCommune = null;
-      if (event.target.name) customerStore.setField(event.target.name, event.target.value);
+      const editsDelivery = ["deliveryAddress", "deliveryPostalCode", "deliveryCity"].includes(event.target.name);
+      if (["address", "postalCode", "city", "country"].includes(event.target.name) ? !deliveryToggle?.checked : editsDelivery) addressCommune = null;
+      if (event.target.name && !event.target.name.startsWith("delivery")) customerStore.setField(event.target.name, event.target.value);
     });
     if (countryField) countryField.addEventListener("change", () => {
       if (selectedShipping && !shippingModesForCountry([selectedShipping.mode], countryField.value).length) {
@@ -1166,7 +1197,7 @@
         checkoutStatus.hidden = false;
         return;
       }
-      const basePayload = buildCheckoutPayload(store.getItems(), selectedShipping, customerStore.get(), "", familyStore.get());
+      const basePayload = buildCheckoutPayload(store.getItems(), selectedShipping, customerStore.get(), "", familyStore.get(), deliveryAddress());
       // Chantier 5 : montant confirmé par le client ; s'il a changé côté serveur, le paiement n'est pas préparé. Il entre
       // dans la signature de la tentative : un nouveau montant accepté crée une nouvelle tentative de paiement.
       basePayload.expectedTotalCents = lastResult.quote.totalCents;
@@ -1209,7 +1240,19 @@
 
     store.subscribe(() => updateCounters(document, store.count()));
     restoreCustomer();
-    if (root.OrkhanAddress) root.OrkhanAddress.mountAddressField(customerForm, { onPick: (commune) => { addressCommune = commune; if (!localCommune && localDeliveryOffered()) adoptCommune(commune, { onlyIfServed: true }); } });
+    if (root.OrkhanAddress) {
+      // Facturation : sa commune sert à la livraison tant qu'aucune autre adresse de livraison n'est demandée.
+      root.OrkhanAddress.mountAddressField(customerForm, { onPick: (commune) => { if (deliveryToggle?.checked) return; addressCommune = commune; if (!localCommune && localDeliveryOffered()) adoptCommune(commune, { onlyIfServed: true }); } });
+      root.OrkhanAddress.mountAddressField(customerForm, { names: { address: "deliveryAddress", postalCode: "deliveryPostalCode", city: "deliveryCity", country: null }, onPick: (commune) => { addressCommune = commune; adoptCommune(commune, { onlyIfServed: true }); } });
+    }
+    deliveryToggle?.addEventListener("change", () => {
+      if (deliveryToggle.checked) {
+        // Préremplit la commune déjà choisie pour la livraison ; la rue reste à saisir.
+        if (localCommune) { for (const [name, value] of [["deliveryPostalCode", localCommune.postalCode], ["deliveryCity", localCommune.name]]) { const input = customerForm.querySelector(`[name="${name}"]`); if (input && !input.value) input.value = value; } }
+        addressCommune = null;
+      }
+      updateCustomerRequirements();
+    });
     if (options.deferInitialQuote) {
       // Retour d'une annulation signée : le devis attend que l'annulation soit traitée (voir initCartPage).
       container.toggleAttribute("data-empty", !store.getItems().length);
