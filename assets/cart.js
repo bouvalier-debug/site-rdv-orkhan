@@ -1301,7 +1301,7 @@
       notice.textContent = RENEWAL_MESSAGES[renewal];
       cartPage.before(notice);
     }
-    if (cartPage) initCartPage(root, { store });
+    if (root.document.querySelector("[data-cart-page]")) initCartPage(root, { store });
     if (typeof root.addEventListener === "function") {
       root.addEventListener("storage", (event) => {
         if (event.key !== STORAGE_KEY && event.key !== null) return;
