@@ -336,10 +336,8 @@ test("Renouveler ma commande : appliqué au démarrage de la page panier, avant 
   // Contrôlé aussi dans un vrai navigateur (panier local) ; ici on protège le branchement contre une régression.
   const source = fs.readFileSync(path.join(__dirname, "..", "assets", "cart.js"), "utf8");
   const start = source.indexOf("function autoInit(root)");
-  const body = source.slice(start, source.indexOf("
-  }
-", start));
+  const body = source.slice(start, source.indexOf("return {", start));
   assert.ok(body.indexOf("applyRenewalLink(root, store)") > 0);
   assert.ok(body.indexOf("applyRenewalLink(root, store)") < body.indexOf("initCartPage(root, { store })"));
-  assert.match(body, /RENEWAL_MESSAGES[renewal]/);
+  assert.ok(body.includes("RENEWAL_MESSAGES[renewal]"));
 });
