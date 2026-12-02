@@ -46,5 +46,11 @@ test("confidentialité : commune non historisée, cartographie externe mentionn�
   assert.match(html, /Aucun historique de ces recherches n'est constitué à des fins commerciales/);
   assert.match(html, /service de cartographie externe/);
   assert.match(html, /commune desservie et date de tournée en cas de livraison locale/);
-  assert.match(html, /Mise à jour : 01\/12\/2026/);
+  assert.ok(html.includes("Mise à jour : 02/12/2026"));
+  // Aide à la saisie des adresses (IGN, API Géo) : formulation validée, cohérente avec la vérification de la commune.
+  assert.ok(html.includes("<strong>Aide à la saisie des adresses.</strong>"));
+  assert.ok(html.includes("le texte saisi peut être transmis au service de géocodage de la Géoplateforme de l'IGN, fondé sur la Base Adresse Nationale, ou à l'API Géo de l'État, afin de vous proposer des suggestions."));
+  assert.ok(html.includes("Votre nom, votre téléphone, votre adresse e-mail et le contenu de votre panier ne sont pas inclus dans ces requêtes."));
+  assert.ok(html.includes("Vous restez libre de sélectionner une suggestion ou de renseigner manuellement votre adresse."));
+  assert.ok(html.includes("<td>Géoplateforme de l'IGN"));
 });
