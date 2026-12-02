@@ -1259,6 +1259,23 @@
     return outcome;
   }
 
+  // Lien « Renouveler ma commande » reçu d'Orkhan Nutrition : ouvre le panier avec l'article (référence du catalogue et
+  // quantité de 1 à 6). Aucun prix dans le lien : le devis du Manager calcule prix, stock, promotions, Avantage Famille et
+  // livraison au moment de la commande. Idempotent (une actualisation n'ajoute rien) ; jamais de commande automatique.
+  const RENEWAL_REFERENCE = /^[a-z0-9][a-z0-9-]{1,119}$/;
+  function applyRenewalLink(root, store) {
+    const search = root && root.location && root.location.search;
+    if (!search) return false;
+    const params = new URLSearchParams(search);
+    const reference = (params.get("renouveler") || "").trim().toLowerCase();
+    if (!reference) return false;
+    if (root.history && typeof root.history.replaceState === "function") root.history.replaceState(null, "", root.location.pathname + (root.location.hash || ""));
+    if (!RENEWAL_REFERENCE.test(reference) || store.getItems().some((item) => item.productId === reference)) return false;
+    const quantity = Number(params.get("qte"));
+    store.add({ productId: reference, quantity: Number.isInteger(quantity) && quantity >= 1 && quantity <= 6 ? quantity : 1 });
+    return true;
+  }
+
   function autoInit(root) {
     const store = createCartStore({ storage: root.localStorage });
     updateCounters(root.document, store.count());
@@ -1286,6 +1303,7 @@
     STORAGE_KEY,
     STORAGE_VERSION,
     autoInit,
+    applyRenewalLink,
     buildQuotePayload,
     buildCheckoutPayload,
     countryForShippingMode,

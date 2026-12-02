@@ -286,3 +286,29 @@ test("le panier expiré est supprimé", () => {
   const oldCart = JSON.stringify({ version: 1, updatedAt: "2026-09-01T00:00:00.000Z", items: [{ lineId: "1", productId: "animoco", quantity: 1 }] });
   assert.deepEqual(parseStoredCart(oldCart, NOW), []);
 });
+
+test("Renouveler ma commande : le lien prérempli le panier sans prix, une seule fois, puis nettoie l'adresse", () => {
+  const { applyRenewalLink } = require("../assets/cart");
+  const store = storeWithIds();
+  const replaced = [];
+  const root = { location: { search: "?renouveler=ownat-10kg&qte=2", pathname: "/panier/", hash: "" }, history: { replaceState: (...args) => replaced.push(args[2]) } };
+  assert.equal(applyRenewalLink(root, store), true);
+  assert.deepEqual(store.getItems().map(({ productId, quantity }) => ({ productId, quantity })), [{ productId: "ownat-10kg", quantity: 2 }]);
+  assert.deepEqual(replaced, ["/panier/"]);
+  // Actualisation de la page : rien n'est ajouté une seconde fois.
+  assert.equal(applyRenewalLink(root, store), false);
+  assert.equal(store.count(), 2);
+});
+
+test("Renouveler ma commande : références invalides ou quantités hors bornes ne cassent pas le panier", () => {
+  const { applyRenewalLink } = require("../assets/cart");
+  const at = (search) => ({ location: { search, pathname: "/panier/", hash: "" }, history: { replaceState() {} } });
+  const bad = storeWithIds();
+  assert.equal(applyRenewalLink(at("?renouveler=../../etc&qte=1"), bad), false);
+  assert.equal(applyRenewalLink(at("?renouveler="), bad), false);
+  assert.equal(applyRenewalLink(at("?autre=1"), bad), false);
+  assert.equal(bad.count(), 0);
+  const clamped = storeWithIds();
+  assert.equal(applyRenewalLink(at("?renouveler=opti-life-12kg&qte=99"), clamped), true);
+  assert.equal(clamped.count(), 1);
+});
