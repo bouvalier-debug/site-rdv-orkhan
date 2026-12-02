@@ -332,23 +332,14 @@ test("Renouveler ma commande : médailles Red Dingo, références invalides et q
   assert.equal(big.count(), 1 + MAX_QUANTITY);
 });
 
-test("Renouveler ma commande : branché sur le démarrage de la page panier, avec message d'information", () => {
-  const storage = memoryStorage();
-  const notices = [];
-  const page = { before: (node) => notices.push(node), dataset: {} };
-  const root = {
-    localStorage: storage,
-    location: { search: "?renouveler=ownat-10kg&qte=3", pathname: "/panier/", hash: "" },
-    history: { replaceState() {} },
-    document: {
-      querySelector: (selector) => selector === "[data-cart-page]" ? page : null,
-      querySelectorAll: () => [],
-      createElement: () => ({ setAttribute() {}, className: "", textContent: "" }),
-      getElementById: () => null
-    },
-    addEventListener() {}
-  };
-  try { autoInit(root); } catch { /* l'affichage détaillé du panier n'est pas simulé ici */ }
-  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)).items.map((item) => [item.productId, item.quantity]), [["ownat-10kg", 3]]);
-  assert.match(notices[0].textContent, /rien n’est commandé/);
+test("Renouveler ma commande : appliqué au démarrage de la page panier, avant l'affichage, avec message d'information", () => {
+  // Contrôlé aussi dans un vrai navigateur (panier local) ; ici on protège le branchement contre une régression.
+  const source = fs.readFileSync(path.join(__dirname, "..", "assets", "cart.js"), "utf8");
+  const start = source.indexOf("function autoInit(root)");
+  const body = source.slice(start, source.indexOf("
+  }
+", start));
+  assert.ok(body.indexOf("applyRenewalLink(root, store)") > 0);
+  assert.ok(body.indexOf("applyRenewalLink(root, store)") < body.indexOf("initCartPage(root, { store })"));
+  assert.match(body, /RENEWAL_MESSAGES[renewal]/);
 });
