@@ -585,6 +585,8 @@
     let localCommune = null;
     let localDate = "";
     let localCommunes = null;
+    // Commune de l'adresse choisie dans les suggestions (code INSEE géré en arrière-plan), pour la livraison locale.
+    let addressCommune = null;
     let complements = null;
     let lastResult = null;
     let requestSequence = 0;
@@ -691,6 +693,26 @@
     const longDay = (iso) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
     const cutoffText = (iso) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
 
+    // OM reste la seule source des communes desservies : on lui demande si la commune (code INSEE) l'est.
+    async function servedCommuneFor(commune) {
+      try {
+        const data = await postAction({ action: "delivery-communes", query: commune.postalCode });
+        return data.enabled ? (data.communes || []).find((item) => item.inseeCode === commune.inseeCode) || null : null;
+      } catch { return null; }
+    }
+    // Commune connue (adresse ou suggestion de commune) : desservie, les dates s'affichent sans nouvelle recherche ;
+    // sinon l'explication habituelle est donnée et le retrait gratuit reste possible.
+    const localDeliveryOffered = () => (lastResult?.quote?.availableShippingModes || lastResult?.availableModes || []).includes("local-delivery");
+    async function adoptCommune(commune, { onlyIfServed = false } = {}) {
+      const served = await servedCommuneFor(commune);
+      if (onlyIfServed && !served && selectedShipping?.mode !== "local-delivery") return;
+      localCommune = served;
+      localCommunes = served ? null : [];
+      localDate = "";
+      selectedShipping = shippingSelection("local-delivery");
+      refresh();
+    }
+
     async function postAction(body) {
       const response = await (options.fetch || root.fetch || fetch)("/api/cart-quote", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify(body) });
       const data = await response.json().catch(() => ({ error: "invalid" }));
@@ -759,6 +781,7 @@
         input.maxLength = 60;
         input.autocomplete = "address-level2";
         label.append(input);
+        if (root.OrkhanAddress) root.OrkhanAddress.attachSuggestions(input, { minChars: 2, fetchItems: root.OrkhanAddress.fetchCommuneSuggestions, onPick: (item) => adoptCommune(item), messages: { empty: "Aucune commune trouvée : utilisez « Rechercher » ou le retrait gratuit à l’élevage.", unavailable: "Suggestions indisponibles : utilisez « Rechercher » après avoir saisi votre commune." } });
         const button = element(document, "button", "", "Rechercher");
         button.type = "button";
         button.dataset.localSearch = "";
@@ -1068,6 +1091,7 @@
       }
       if (event.target.name !== "shipping-mode") return;
       selectedShipping = shippingSelection(event.target.value);
+      if (event.target.value === "local-delivery" && !localCommune && addressCommune) { adoptCommune(addressCommune); return; }
       const expectedCountry = countryForShippingMode(event.target.value);
       if (expectedCountry && countryField) {
         countryField.value = expectedCountry;
@@ -1108,6 +1132,7 @@
       if (event.key === "Enter" && event.target.dataset?.localQuery !== undefined) { event.preventDefault(); searchCommunes(); }
     });
     customerForm.addEventListener("input", (event) => {
+      if (["address", "postalCode", "city", "country"].includes(event.target.name)) addressCommune = null;
       if (event.target.name) customerStore.setField(event.target.name, event.target.value);
     });
     if (countryField) countryField.addEventListener("change", () => {
@@ -1184,6 +1209,7 @@
 
     store.subscribe(() => updateCounters(document, store.count()));
     restoreCustomer();
+    if (root.OrkhanAddress) root.OrkhanAddress.mountAddressField(customerForm, { onPick: (commune) => { addressCommune = commune; if (!localCommune && localDeliveryOffered()) adoptCommune(commune, { onlyIfServed: true }); } });
     if (options.deferInitialQuote) {
       // Retour d'une annulation signée : le devis attend que l'annulation soit traitée (voir initCartPage).
       container.toggleAttribute("data-empty", !store.getItems().length);
