@@ -822,7 +822,7 @@ function renderAlimentationRayon(catalogue, rayon) {
       + (cards.length ? `<div class="brand-grid">${cards.map((card) => brandCardHtml(rubrique, card)).join("")}</div>` : "") + "</section>";
   }).join("");
   const others = fiches.filter((fiche) => !RUBRIQUES[fiche.subcategory]);
-  let listing = blocks + (others.length ? `<h2 class="subcategory-title">Autres articles</h2><div class="product-grid">${others.map(ficheCard).join("")}</div>` : "");
+  let listing = blocks + (others.length ? `<h2 class="subcategory-title">Alimentation humide</h2><div class="product-grid">${others.map(ficheCard).join("")}</div>` : "");
   if (!catalogue.available) listing = '<p class="rayon-empty">Le catalogue est momentanément indisponible. Merci de réessayer dans quelques instants.</p>';
   else if (!listing) listing = emptyRayon();
   return page({

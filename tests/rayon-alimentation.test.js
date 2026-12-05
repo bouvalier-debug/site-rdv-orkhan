@@ -32,7 +32,7 @@ test("page Alimentation : deux rubriques distinctes, cartes par marque dans l'or
   assert.match(friandises, /href="\/rayons\/alimentation\/friandises\/">Toutes les friandises \(2\)/);
   assert.match(html, /src="\/api\/catalogue-photo\?id=00000000-0000-4000-9000-000000000009"/, "le visuel choisi dans le Manager prime");
   assert.match(html, /src="\/api\/catalogue-photo\?id=00000000-0000-4000-9000-000000000002"/, "sinon la photo d'un produit de la marque");
-  assert.match(html, /Autres articles/);
+  assert.match(html, /Alimentation humide/);
   assert.match(html, /Pâtée bœuf/, "les autres sous-catégories restent accessibles");
 });
 
