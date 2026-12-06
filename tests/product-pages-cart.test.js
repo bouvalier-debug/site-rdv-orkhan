@@ -51,16 +51,16 @@ test("ajoute une Red Dingo double face quand le modèle l'autorise", () => {
     backEngraving: "TEL", doubleSided: false, quantity: 1 }), /red_dingo_back_not_allowed/);
 });
 
-test("ajoute et chiffre un modèle Red Dingo sans couleur", () => {
+test("ajoute et chiffre un modèle Red Dingo à couleur unique sans couleur saisie", () => {
   const line = redDingoLine({ reference: "01-DR", size: "M", colour: "", frontEngraving: "NALA", quantity: 2 });
   assert.equal(line.options.colour, "");
   const result = quoteCart({ items: [line], shipping: { mode: "red-dingo-free" } });
   assert.equal(result.quote.totalCents, 3390);
-  assert.equal(result.quote.lines[0].options.colour, "");
+  assert.equal(result.quote.lines[0].options.colour, "Red");
 });
 
-test("le serveur refuse toujours une couleur pour un modèle Red Dingo sans couleur", () => {
-  const line = redDingoLine({ reference: "01-DR", size: "M", colour: "Rouge", frontEngraving: "NALA", quantity: 1 });
+test("le serveur refuse une couleur non proposée pour un modèle Red Dingo", () => {
+  const line = redDingoLine({ reference: "01-DR", size: "M", colour: "Black", frontEngraving: "NALA", quantity: 1 });
   assert.equal(quoteCart({ items: [line] }).error, "red_dingo_invalid_colour");
 });
 
@@ -102,13 +102,14 @@ test("les trois pages chargent le panier commun et affichent son compteur", () =
   }
 });
 
-test("le formulaire Red Dingo masque sans exiger la couleur quand le modèle n'en propose aucune", () => {
-  const html = fs.readFileSync(path.join(__dirname, "..", "medailles-gravees", "index.html"), "utf8");
-  assert.match(html, /else if\(model&&!model\.color\)/);
-  assert.match(html, /<input type="hidden" name="couleur" id="color" value="">/);
-  assert.match(html, /La couleur est propre à ce modèle : aucun choix n’est nécessaire\./);
-  assert.match(html, /<select name="couleur" id="color" required>/);
-  assert.match(html, /<input name="couleur" id="color" required placeholder="Ex\. bleu foncé">/);
+test("le configurateur Red Dingo n'envoie que les couleurs réellement proposées par le modèle", () => {
+  const script = fs.readFileSync(path.join(__dirname, "..", "assets", "medailles-configurateur.js"), "utf8");
+  assert.match(script, /colour: colour\(\)\.name/);
+  assert.match(script, /m\.colours\.map\(\(c\) => el\("button"/);
+  const { catalogue } = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "red-dingo", "catalogue.json"), "utf8"));
+  const bone = catalogue.models.find((model) => model.reference === "01-BN");
+  assert.equal(bone.colours.length, 11);
+  assert.equal(catalogue.models.find((model) => model.reference === "01-AN").colours.length, 1);
 });
 
 test("les anciens parcours directs ont été retirés au profit du panier commun", () => {
@@ -153,10 +154,10 @@ test("la confirmation d'ajout mutualisée apparaît sous le bouton avec le lien 
 });
 
 test("les trois pages utilisent la confirmation mutualisée avec leur libellé", () => {
-  const redDingo = fs.readFileSync(path.join(__dirname, "..", "medailles-gravees", "index.html"), "utf8");
+  const redDingo = fs.readFileSync(path.join(__dirname, "..", "assets", "medailles-configurateur.js"), "utf8");
   const animoco = fs.readFileSync(path.join(__dirname, "..", "medailles-connectees", "order.js"), "utf8");
   const cosmetics = fs.readFileSync(path.join(__dirname, "..", "cosmetiques", "index.html"), "utf8");
-  assert.match(redDingo, /addLineGuarded\(sharedCart,line,\{button,onAdded\(\)\{[^}]*showAddConfirmation\(button,'Médaille Red Dingo ajoutée au panier\.',message\)/);
+  assert.match(redDingo, /addLineGuarded\(store, line, \{ button, onAdded\(\) \{[\s\S]*?showAddConfirmation\(button, `Médaille \$\{m\.name\}/);
   assert.match(animoco, /addLineGuarded\(sharedCart,line,\{button,onAdded\(\)\{[^}]*showAddConfirmation\(button,"Médaille Animoco ajoutée au panier\.",message\)/);
   assert.match(cosmetics, /addLineGuarded\([\s\S]*?showAddConfirmation\(button,`\$\{product\.name\} ajouté au panier\.`\)/);
 });

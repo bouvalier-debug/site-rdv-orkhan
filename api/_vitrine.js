@@ -67,7 +67,7 @@ const SCENE = {
 const PARCOURS = {
   IDENTIFICATION: [
     { href: "/medailles-connectees/", name: "Médaille connectée Animoco", photo: "/medailles-connectees/assets/medaille-animoco-recto-verso.webp", price: CATALOG_CONFIG.animoco.publicPriceCents, note: "Livraison en France ou retrait à l’élevage" },
-    { href: "/medailles-gravees/", name: "Médaille gravée Red Dingo", photo: "/medailles-gravees/assets/medaille-chien-plage-red-dingo.jpg", price: RED_DINGO_PRICE_CENTS, note: "Gravure et livraison comprises" }
+    { href: "/medailles-gravees/", name: "Médailles gravées Red Dingo", photo: "/medailles-gravees/assets/medaille-chien-plage-red-dingo.jpg", price: RED_DINGO_PRICE_CENTS, note: "Dès 16,95 € · 169 modèles · gravure et livraison comprises" }
   ]
 };
 

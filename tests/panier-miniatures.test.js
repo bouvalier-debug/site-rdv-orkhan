@@ -34,8 +34,8 @@ test("médailles : photo Animoco et modèle Red Dingo de la couleur choisie, lie
   const animoco = await quoteCartRequest({ items: [{ productId: "animoco", quantity: 1 }] }, options);
   assert.deepEqual([animoco.quote.lines[0].photo.url, animoco.quote.lines[0].href], ["/medailles-connectees/assets/medaille-animoco-recto-verso.webp", "/medailles-connectees/"]);
   const redDingo = await quoteCartRequest({ items: [{ productId: "red-dingo:01-EL", quantity: 1, options: { size: "S", colour: "Light Blue", frontLines: ["ORKHAN"] } }] }, options);
-  assert.deepEqual([redDingo.quote.lines[0].photo.url, redDingo.quote.lines[0].href], ["/medailles-gravees/models/01-EL-LB.jpg", "/medailles-gravees/"]);
-  assert.ok(fs.existsSync(path.join(__dirname, "..", "medailles-gravees", "models", "01-EL-LB.jpg")));
+  assert.deepEqual([redDingo.quote.lines[0].photo.url, redDingo.quote.lines[0].href], ["/medailles-gravees/rd/01-el-lb.webp", "/medailles-gravees/?modele=01-EL"]);
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "medailles-gravees", "rd", "01-el-lb.webp")));
   assert.ok(fs.existsSync(path.join(__dirname, "..", "medailles-connectees", "assets", "medaille-animoco-recto-verso.webp")));
 });
 

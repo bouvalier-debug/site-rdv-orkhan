@@ -1,7 +1,9 @@
-const redDingoModels = require("../medailles-gravees/models.json");
-const redDingoColours = require("../data/red-dingo-colours.json");
+// Catalogue des médailles Red Dingo (généré par scripts/build-red-dingo-catalogue.mjs) : modèles, couleurs et tailles
+// réellement commercialisées, prix par modèle, gabarits de gravure. Le même fichier alimente la page Médailles.
+const redDingoData = require("../data/red-dingo/catalogue.json");
 
 const PRODUCT_FAMILIES = Object.freeze(["animoco", "red-dingo", "colis", "croquettes"]);
+// Prix d'appel des médailles gravées (« à partir de ») ; chaque modèle porte son propre prix dans le catalogue.
 const RED_DINGO_PRICE_CENTS = 1695;
 
 // Product data still expected from David is deliberately null/empty here. A null
@@ -29,23 +31,22 @@ function normalizeReference(value) {
   return typeof value === "string" ? value.trim().toUpperCase() : "";
 }
 
-function modelsForReference(reference) {
+function redDingoModel(reference) {
   const normalized = normalizeReference(reference);
-  return redDingoModels.filter((model) => normalizeReference(model.reference) === normalized);
+  return redDingoData.catalogue.models.find((model) => model.reference === normalized) || null;
 }
 
 function redDingoProduct(reference) {
-  const models = modelsForReference(reference);
-  if (!models.length) return null;
-  const first = models[0];
+  const model = redDingoModel(reference);
+  if (!model) return null;
   return {
-    id: `red-dingo:${normalizeReference(first.reference)}`,
-    name: first.name,
+    id: `red-dingo:${model.reference}`,
+    name: model.name,
     family: "red-dingo",
-    priceCents: RED_DINGO_PRICE_CENTS,
+    priceCents: Number.isInteger(model.priceCents) ? model.priceCents : RED_DINGO_PRICE_CENTS,
     weightGrams: 0,
-    reference: normalizeReference(first.reference),
-    models
+    reference: model.reference,
+    model
   };
 }
 
@@ -76,23 +77,26 @@ function isLegacyProductId(productId) {
   return ["cosmetics:", "red-dingo:"].some((prefix) => typeof productId === "string" && productId.startsWith(prefix) && productId.slice(prefix.length).trim());
 }
 
-function allowedRedDingoColours(models) {
-  if (models.some((model) => model.elevenColours)) return redDingoColours.enamel;
-  if (models.some((model) => model.glitterColours)) return redDingoColours.glitter;
-  return [...new Set(models.map((model) => model.color).filter(Boolean))];
+// Couleur choisie (nom anglais historique, code fabricant ou libellé français) → couleur du modèle. Un modèle à
+// couleur unique accepte une couleur vide, comme les paniers enregistrés avant la généralisation.
+function redDingoColour(model, value) {
+  const wanted = typeof value === "string" ? value.trim() : "";
+  if (!wanted) return model.colours.length === 1 ? model.colours[0] : null;
+  const lower = wanted.toLowerCase();
+  return model.colours.find((colour) => [colour.name, colour.code, colour.label].some((name) => name && name.toLowerCase() === lower)) || null;
 }
 
 module.exports = {
   CATALOG_CONFIG,
   PRODUCT_FAMILIES,
   RED_DINGO_PRICE_CENTS,
-  allowedRedDingoColours,
   buildCatalog,
   getProduct,
   isLegacyProductId,
   legacyCosmeticsForSale,
-  modelsForReference,
   normalizeReference,
-  redDingoModels,
+  redDingoColour,
+  redDingoData,
+  redDingoModel,
   redDingoProduct
 };

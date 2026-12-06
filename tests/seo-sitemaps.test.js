@@ -84,7 +84,7 @@ test("phase 6 : la page Red Dingo est servie sur /medailles-gravees/, sans redir
 });
 
 test("les ressources du catalogue Red Dingo restent servies sous /medailles-gravees/", () => {
-  assert.match(read("medailles-gravees/index.html"), /src="\/medailles-gravees\/\$\{encodeURI\(model\.image\)\}"/);
+  assert.match(read("assets/medailles-configurateur.js"), /const img = \(src\) => `\/medailles-gravees\/\$\{src\}`;/);
   for (const entry of config.redirects.filter((item) => item.source.startsWith("/medailles-gravees"))) {
     assert.doesNotMatch(entry.source, /[:*(]/, entry.source);
   }

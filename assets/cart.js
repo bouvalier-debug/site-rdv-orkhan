@@ -457,7 +457,8 @@
   function humanizeOption(key) {
     const labels = {
       size: "Taille", colour: "Couleur", color: "Couleur", frontLines: "Gravure recto",
-      backLines: "Gravure verso", recto: "Gravure recto", verso: "Gravure verso", reference: "Référence"
+      backLines: "Gravure verso", recto: "Gravure recto", verso: "Gravure verso", reference: "Référence",
+      sku: "Référence fabricant", dimension: "Dimensions", font: "Police"
     };
     return labels[key] || key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase());
   }

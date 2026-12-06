@@ -1,5 +1,5 @@
 const { quoteCart } = require("./_cart");
-const { CATALOG_CONFIG, buildCatalog, getProduct } = require("./_catalog");
+const { CATALOG_CONFIG, buildCatalog, getProduct, redDingoColour } = require("./_catalog");
 const { cartCatalog } = require("./_cart-catalogue");
 const { applyCommercialPricing } = require("./_cart-pricing");
 const { chipNumbers, familyCodeInput, resolveFamilyEligibility } = require("./_family-benefit");
@@ -36,9 +36,8 @@ function lineDisplay(line, catalog) {
     return { ...(product.photo ? { photo: product.photo } : {}), href: `/produits/${encodeURIComponent(product.id)}/` };
   }
   if (product.family === "red-dingo") {
-    const colour = line.options && line.options.colour;
-    const model = product.models.find((candidate) => candidate.image && candidate.color === colour) || product.models.find((candidate) => candidate.image);
-    return { ...(model ? { photo: { url: `/medailles-gravees/${model.image}`, altText: product.name } } : {}), href: "/medailles-gravees/" };
+    const colour = redDingoColour(product.model, line.options && line.options.colour) || product.model.colours[0];
+    return { photo: { url: `/medailles-gravees/${colour.front}`, altText: `Médaille ${product.name} ${colour.label}` }, href: `/medailles-gravees/?modele=${encodeURIComponent(product.reference)}` };
   }
   return {};
 }

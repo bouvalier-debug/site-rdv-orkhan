@@ -51,7 +51,7 @@ test("A1 : en cas de mélange, rien n'est supprimé sans confirmation explicite 
 });
 
 test("A1 : tous les points d'ajout (fiche produit, Red Dingo, Animoco, cosmétiques) passent par la vérification", () => {
-  for (const file of ["assets/vitrine.js", "medailles-gravees/index.html", "medailles-connectees/order.js", "cosmetiques/index.html"]) {
+  for (const file of ["assets/vitrine.js", "assets/medailles-configurateur.js", "medailles-connectees/order.js", "cosmetiques/index.html"]) {
     assert.match(read(file), /addLineGuarded\(/, file);
     assert.doesNotMatch(read(file), /OrkhanProductCart\.addLine\(|productCart\.addLine\(/, file);
   }
@@ -103,12 +103,14 @@ test("B6 : la description du Manager reste un seul champ, présenté en paragrap
     "<p>Texte<br>suite</p><h3>Composition</h3><ul><li>poulet</li><li>riz</li></ul><p>&lt;b&gt;x&lt;/b&gt;</p>");
 });
 
-test("B7 : le guide des tailles est près du sélecteur de taille, discret, limité aux médailles rondes émaillées", () => {
-  const html = read("medailles-gravees/index.html");
-  const guide = html.indexOf('<details class="full size-guide">');
-  assert.ok(guide > html.indexOf('name="taille"') && guide < html.indexOf('id="gravure-recto"'));
-  assert.match(html, /médailles rondes émaillées Red Dingo ; d’autres formes peuvent avoir des dimensions et un poids différents/);
-  for (const size of ["20 mm", "30 mm", "38 mm"]) assert.ok(html.includes(size), size);
+test("B7 (généralisé) : chaque taille montre ses dimensions réelles, avec une miniature à l'échelle commune du modèle", () => {
+  const script = read("assets/medailles-configurateur.js");
+  assert.match(script, /function frame\(m\)/);
+  assert.match(script, /"rd-size-thumb"/);
+  assert.match(script, /\$\{mm\(s\.width\)\} × \$\{mm\(s\.height\)\} mm/);
+  const { catalogue } = JSON.parse(read("data/red-dingo/catalogue.json"));
+  const anchor = catalogue.models.find((model) => model.reference === "01-AN");
+  assert.deepEqual(anchor.sizes.map((size) => [size.width, size.height]), [[20, 24], [30, 34.6], [38, 43.5]]);
 });
 
 test("D3 : bannières de rayons = grande photo pleine largeur comme l'accueil, titre superposé, hauteur adaptée, accueil inchangé", () => {
@@ -151,13 +153,15 @@ test("D1 D2 : pied de page et marque communs", () => {
   assert.match(read("assets/orkhan-design.css"), /\.shop-brand strong\{color:var\(--wine\);font-family:"Lora",Georgia,serif;font-size:1\.08rem;font-weight:700\}/);
 });
 
-test("B7 : le guide utilise les trois photographies originales Red Dingo (rondes émaillées S, M, L)", () => {
-  const html = read("medailles-gravees/index.html");
-  for (const size of ["s", "m", "l"]) {
-    const file = `medailles-gravees/assets/guide-taille-${size}-medaille-ronde.webp`;
-    assert.ok(fs.existsSync(path.join(__dirname, "..", file)), file);
-    assert.ok(html.includes(`src="/${file}"`), file);
+test("collections : les GIF animés d'origine sont conservés, chacun avec une image fixe pour la pause", () => {
+  const { catalogue } = JSON.parse(read("data/red-dingo/catalogue.json"));
+  const animations = catalogue.collections.flatMap((collection) => collection.animations);
+  for (const file of ["exemple-alphabet-red-dingo.gif", "exemple-paillettes-red-dingo.gif", "exemple-chat-11-couleurs-red-dingo.gif",
+    "exemple-11-couleurs-red-dingo.gif", "exemple-couleur-imposee-red-dingo.gif"]) assert.ok(animations.includes(file), file);
+  assert.equal(animations.length, 11);
+  for (const file of animations) {
+    assert.ok(fs.existsSync(path.join(__dirname, "..", "medailles-gravees", "assets", file)), file);
+    assert.ok(fs.existsSync(path.join(__dirname, "..", "medailles-gravees", "assets", file.replace(/\.gif$/, "-fixe.webp"))), file);
   }
-  assert.doesNotMatch(html, /class="size-model/);
-  assert.match(read("assets/orkhan-design.css"), /\.size-guide \.size-photo\{[^}]*max-width:220px/);
+  assert.match(read("assets/medailles-configurateur.js"), /prefers-reduced-motion: reduce/);
 });

@@ -1,14 +1,9 @@
-const engravingConfig = require("../data/red-dingo-engraving.json");
-const { allowedRedDingoColours, buildCatalog, getProduct, legacyCosmeticsForSale } = require("./_catalog");
+const engraving = require("../assets/engraving-engine.js");
+const { buildCatalog, getProduct, legacyCosmeticsForSale, redDingoColour, redDingoData } = require("./_catalog");
 const { availableShippingModes, calculateShipping, mondialRelayConfigured, shippingProfile } = require("./_shipping");
 
 function validQuantity(value) {
   return Number.isInteger(value) && value >= 1 && value <= 20;
-}
-
-function engravingLimits(reference, size, config = engravingConfig) {
-  const override = config.referenceOverrides && config.referenceOverrides[reference];
-  return (override && override.sizes && override.sizes[size]) || config.sizes[size] || null;
 }
 
 function normalizeLines(value) {
@@ -16,42 +11,46 @@ function normalizeLines(value) {
   return Array.isArray(value) && value.every((line) => typeof line === "string") ? value : null;
 }
 
-function validateEngraving(lines, limits, side) {
-  if (lines === null) return { error: `invalid_${side}_engraving` };
-  if (lines.length > limits.lineCharacterLimits.length) return { error: `${side}_too_many_lines` };
-  for (let index = 0; index < lines.length; index += 1) {
-    if ([...lines[index]].length > limits.lineCharacterLimits[index]) {
-      return { error: `${side}_line_too_long`, line: index + 1 };
-    }
-  }
-  return null;
-}
+const formatMm = (value) => String(value).replace(".", ",");
 
-function validateRedDingo(product, options = {}, config = engravingConfig) {
+// Médailles Red Dingo : même moteur de gravure que la page (assets/engraving-engine.js), même catalogue.
+// Codes d'erreur inchangés pour le panier : *_too_many_lines, *_line_too_long (avec le numéro de ligne).
+function validateRedDingo(product, options = {}) {
+  const model = product.model;
   const size = typeof options.size === "string" ? options.size.trim().toUpperCase() : "";
-  const models = product.models;
-  const permittedSizes = models.some((model) => model.smallOnly) ? ["S"] : ["S", "M", "L"];
-  if (!permittedSizes.includes(size)) return { error: "red_dingo_size_not_allowed" };
+  const sizeEntry = model.sizes.find((entry) => entry.size === size);
+  if (!sizeEntry) return { error: "red_dingo_size_not_allowed" };
 
-  const allowedColours = allowedRedDingoColours(models);
-  const colour = typeof options.colour === "string" ? options.colour.trim() :
-    typeof options.color === "string" ? options.color.trim() : "";
-  if (allowedColours.length && !allowedColours.includes(colour)) return { error: "red_dingo_invalid_colour" };
-  if (!allowedColours.length && colour) return { error: "red_dingo_invalid_colour" };
+  const colour = redDingoColour(model, typeof options.colour === "string" ? options.colour : options.color);
+  if (!colour) return { error: "red_dingo_invalid_colour" };
+  if (!engraving.isAvailable(model, colour.code, size)) return { error: "red_dingo_variant_unavailable" };
 
   const frontLines = normalizeLines(options.frontLines ?? options.recto);
   const backLines = normalizeLines(options.backLines ?? options.verso);
-  const supportsBack = models.some((model) => model.doubleSided);
-  if (backLines && backLines.some((line) => line.length) && !supportsBack) {
-    return { error: "red_dingo_back_not_allowed" };
+  if (frontLines === null) return { error: "invalid_front_engraving" };
+  if (backLines === null) return { error: "invalid_back_engraving" };
+
+  const sku = engraving.skuFor(model, colour.code, size);
+  const result = engraving.evaluateEngraving(redDingoData, sku, { main: frontLines, second: backLines });
+  const first = result.errors && result.errors[0];
+  if (first) {
+    const side = first.face === "second" ? "back" : "front";
+    if (first.code === "face_not_engravable") return { error: "red_dingo_back_not_allowed" };
+    if (first.code === "too_many_lines") return { error: `${side}_too_many_lines` };
+    if (first.code === "line_too_long") return { error: `${side}_line_too_long`, line: first.line };
+    if (first.code === "unsupported_characters") return { error: "red_dingo_unsupported_characters", line: first.line };
+    if (first.code === "engraving_required") return { error: "red_dingo_engraving_required" };
+    return { error: "red_dingo_invalid_engraving" };
   }
-  const limits = engravingLimits(product.reference, size, config);
-  if (!limits) return { error: "red_dingo_engraving_limits_missing" };
-  const frontError = validateEngraving(frontLines, limits, "front");
-  if (frontError) return frontError;
-  const backError = validateEngraving(backLines, limits, "back");
-  if (backError) return backError;
-  return { size, colour, frontLines, backLines };
+  return {
+    size,
+    colour: colour.name,
+    frontLines,
+    backLines,
+    sku: result.sku,
+    dimension: `${formatMm(sizeEntry.width)} × ${formatMm(sizeEntry.height)} mm`,
+    ...(result.mode === "unicode" ? { font: "Police de secours (caractères accentués)" } : {})
+  };
 }
 
 function validateCart(input, options = {}) {
@@ -83,7 +82,7 @@ function validateCart(input, options = {}) {
     let validatedOptions;
     if (product.family === "animoco" || product.catalogue) unitPriceCents = product.publicPriceCents;
     if (product.family === "red-dingo") {
-      validatedOptions = validateRedDingo(product, item.options, options.engravingConfig);
+      validatedOptions = validateRedDingo(product, item.options);
       if (validatedOptions.error) return validatedOptions;
     }
     if (!Number.isInteger(unitPriceCents) || unitPriceCents < 0) return { error: "catalog_price_missing" };
@@ -132,10 +131,8 @@ function quoteCart(input, options = {}) {
 }
 
 module.exports = {
-  engravingLimits,
   quoteCart,
   validQuantity,
   validateCart,
-  validateEngraving,
   validateRedDingo
 };

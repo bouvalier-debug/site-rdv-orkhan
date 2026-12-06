@@ -1,8 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const colours = require("../data/red-dingo-colours.json");
-const engraving = require("../data/red-dingo-engraving.json");
-const { buildCatalog, redDingoProduct } = require("../api/_catalog");
+const { buildCatalog } = require("../api/_catalog");
 const { quoteCart } = require("../api/_cart");
 const { SHIPPING_CONFIG, SHIPPING_MODES } = require("../api/_shipping");
 const cartQuoteHandler = require("../api/cart-quote");
@@ -141,20 +140,21 @@ test("Red Dingo refuse trop de lignes", () => {
   assert.equal(result.error, "front_too_many_lines");
 });
 
-test("Red Dingo refuse une ligne trop longue selon le JSON", () => {
-  const tooLong = "X".repeat(engraving.sizes.S.lineCharacterLimits[0] + 1);
+test("Red Dingo refuse une ligne trop longue selon le moteur de gravure", () => {
   const result = quote([{ productId: "red-dingo:01-BN", quantity: 1,
-    options: { size: "S", colour: "Black", frontLines: [tooLong] } }]);
+    options: { size: "S", colour: "Black", frontLines: ["W".repeat(20)] } }]);
   assert.equal(result.error, "front_line_too_long");
   assert.equal(result.line, 1);
 });
 
-test("les exceptions de gravure par référence sont prises en charge", () => {
-  const product = redDingoProduct("01-BN");
-  const custom = { ...engraving, referenceOverrides: { "01-BN": { sizes: { S: { lineCharacterLimits: [2] } } } } };
-  const { validateRedDingo } = require("../api/_cart");
-  assert.equal(validateRedDingo(product, { size: "S", colour: "Black", frontLines: ["ABC"] }, custom).error,
-    "front_line_too_long");
+test("Diamante : face aux zircons limitée, prix et référence fabricant du modèle", () => {
+  const ok = quote([{ productId: "red-dingo:08-CL", quantity: 1,
+    options: { size: "M", colour: "Stainless Steel", frontLines: ["LUNA"], backLines: ["Je suis perdue"] } }]);
+  assert.equal(ok.quote.lines[0].options.sku, "08-CL-ZZ-ME");
+  assert.equal(ok.quote.lines[0].unitPriceCents, 2795);
+  const tooMany = quote([{ productId: "red-dingo:08-CL", quantity: 1,
+    options: { size: "S", colour: "Stainless Steel", frontLines: ["LUNA"], backLines: ["A", "B"] } }]);
+  assert.equal(tooMany.error, "back_too_many_lines");
 });
 
 test("le catalogue de couleurs contient les listes du catalogue Red Dingo", () => {
