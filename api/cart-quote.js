@@ -36,8 +36,11 @@ function lineDisplay(line, catalog) {
     return { ...(product.photo ? { photo: product.photo } : {}), href: `/produits/${encodeURIComponent(product.id)}/` };
   }
   if (product.family === "red-dingo") {
-    const colour = redDingoColour(product.model, line.options && line.options.colour) || product.model.colours[0];
-    return { photo: { url: `/medailles-gravees/${colour.front}`, altText: `Médaille ${product.name} ${colour.label}` }, href: `/medailles-gravees/?modele=${encodeURIComponent(product.reference)}` };
+    const chosen = redDingoColour(product.model, line.options && line.options.colour);
+    const colour = chosen || product.model.colours[0];
+    // Retour depuis le panier : la couleur commandée (quand elle est connue) est rouverte, jamais la couleur de présentation du catalogue.
+    const colourParam = chosen ? `&couleur=${encodeURIComponent(chosen.code)}` : "";
+    return { photo: { url: `/medailles-gravees/${colour.front}`, altText: `Médaille ${product.name} ${colour.label}` }, href: `/medailles-gravees/?modele=${encodeURIComponent(product.reference)}${colourParam}` };
   }
   return {};
 }

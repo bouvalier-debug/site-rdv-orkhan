@@ -137,18 +137,19 @@
     if (!items.length) box.replaceChildren(el("p", { text: "Aucun modèle ne correspond à cette recherche." }));
   }
 
-  function selectModel(reference, scroll) {
+  function selectModel(reference, scroll, colourCode) {
     const m = engine.findModel(state.data, reference);
     if (!m) return;
     if (state.collection !== m.collection) selectCollection(m.collection, false);
     state.reference = m.reference;
-    state.colour = featuredColour(m).code;
+    // Une couleur demandée (retour depuis le panier) prime toujours sur la couleur de présentation du catalogue.
+    state.colour = (m.colours.find((c) => c.code === colourCode) || featuredColour(m)).code;
     if (!m.sizes.some((s) => s.size === state.size)) state.size = (m.sizes.find((s) => s.size === "M") || m.sizes[0]).size;
     ensureAvailableSize();
     $("rd-config").hidden = false;
     renderModels();
     renderConfig(true);
-    history.replaceState(null, "", `?modele=${encodeURIComponent(m.reference)}`);
+    history.replaceState(null, "", `?modele=${encodeURIComponent(m.reference)}${colourCode && state.colour === colourCode ? `&couleur=${encodeURIComponent(colourCode)}` : ""}`);
     if (scroll) $("rd-config").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   }
 
@@ -380,6 +381,6 @@
     renderCollections();
     refreshAnimations();
     const wanted = new URLSearchParams(location.search).get("modele");
-    if (wanted && engine.findModel(data, wanted)) { selectModel(wanted, false); setTimeout(() => $("rd-config").scrollIntoView({ block: "start", behavior: "instant" }), 400); }
+    if (wanted && engine.findModel(data, wanted)) { selectModel(wanted, false, new URLSearchParams(location.search).get("couleur")); setTimeout(() => $("rd-config").scrollIntoView({ block: "start", behavior: "instant" }), 400); }
   }).catch(() => { $("rd-collections").replaceChildren(el("p", { text: "Le catalogue est momentanément indisponible. Merci de réessayer plus tard." })); });
 }());
