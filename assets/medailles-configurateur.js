@@ -72,12 +72,44 @@
   }
 
   // ---------- 2. Modèles ----------
+  // Couleur mise en avant sur chaque vignette multicolore : répartie de façon déterministe (même résultat à chaque
+  // chargement), sans répéter la couleur des voisins immédiats, parmi les couleurs réellement vendues pour le modèle.
+  // C'est aussi la couleur sélectionnée à l'ouverture du modèle.
+  const hash = (text) => { let h = 2166136261; for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+  const featuredByCollection = new Map();
+  function groupModels(list, collectionId) {
+    return collectionId === "email"
+      ? [list.filter((m) => m.colourChoice !== "choix"), list.filter((m) => m.colourChoice === "choix")]
+      : [list];
+  }
+  function featuredColours(collectionId) {
+    if (featuredByCollection.has(collectionId)) return featuredByCollection.get(collectionId);
+    const map = new Map();
+    for (const group of groupModels(models().filter((m) => m.collection === collectionId), collectionId)) {
+      const counts = new Map();
+      let recent = [];
+      for (const m of group) {
+        if (m.colours.length < 2) { map.set(m.reference, m.colours[0].code); continue; }
+        let candidates = m.colours.filter((c) => !recent.includes(c.code));
+        if (!candidates.length) candidates = m.colours;
+        const best = candidates.map((c) => ({ c, n: counts.get(c.code) || 0, h: hash(m.reference + c.code) }))
+          .sort((a, b) => a.n - b.n || a.h - b.h)[0].c;
+        map.set(m.reference, best.code);
+        counts.set(best.code, (counts.get(best.code) || 0) + 1);
+        recent = [...recent, best.code].slice(-3);
+      }
+    }
+    featuredByCollection.set(collectionId, map);
+    return map;
+  }
+  const featuredColour = (m) => m.colours.find((c) => c.code === featuredColours(m.collection).get(m.reference)) || m.colours[0];
+
   function modelCard(m) {
     const swatches = m.colours.length > 1 ? el("span", { class: "rd-mini-swatches", "aria-hidden": "true" },
       m.colours.slice(0, 11).map((c) => el("i", { style: `background:${c.hex}` }))) : null;
     return el("button", { type: "button", role: "listitem", class: "rd-model", "aria-pressed": String(state.reference === m.reference),
       onclick: () => selectModel(m.reference, true) }, [
-      el("img", { src: img(m.colours[0].front), alt: "", loading: "lazy" }),
+      el("img", { src: img(featuredColour(m).front), alt: "", loading: "lazy" }),
       el("span", { class: "rd-model-name", text: m.name }),
       el("span", { class: "rd-model-meta", text: `${m.colours.length > 1 ? `${m.colours.length} couleurs` : m.colours[0].label} · ${euro(m.priceCents)}` }),
       swatches
@@ -110,7 +142,7 @@
     if (!m) return;
     if (state.collection !== m.collection) selectCollection(m.collection, false);
     state.reference = m.reference;
-    state.colour = m.colours[0].code;
+    state.colour = featuredColour(m).code;
     if (!m.sizes.some((s) => s.size === state.size)) state.size = (m.sizes.find((s) => s.size === "M") || m.sizes[0]).size;
     ensureAvailableSize();
     $("rd-config").hidden = false;
