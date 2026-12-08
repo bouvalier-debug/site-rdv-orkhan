@@ -164,7 +164,8 @@ test("Stripe : une ligne « Articles » au montant net, la livraison à part, sa
   assert.deepEqual(order.lines.map((entry) => [entry.productId, entry.unitPriceCents, entry.quantity]), [["sp-b0", 395, 3], ["sp-t2", 550, 3], ["animoco", 1999, 1]], "lignes au prix public");
   assert.equal(order.dynastieFamilyEligible, true);
   const params = checkoutParameters({ ...stripe[0], orderReference: "BOUT-TEST", customerEmail: "offres@example.test", successUrl: "https://s", cancelUrl: "https://c" });
-  assert.equal(params.get("line_items[0][price_data][product_data][name]"), "Articles");
+  // Libellé d'affichage de la ligne unique au montant net (chantier présentation du paiement) ; montant inchangé.
+  assert.match(params.get("line_items[0][price_data][product_data][name]"), /^Votre commande : \d+ articles?$/);
   assert.equal(params.get("line_items[0][price_data][unit_amount]"), "3695");
   assert.equal(params.get("line_items[0][quantity]"), "1");
   assert.equal(params.has("line_items[1][price_data][unit_amount]"), false, "retrait : pas de ligne Livraison");
@@ -189,7 +190,8 @@ test("Stripe avec livraison : Articles (net) + Livraison (non remisée) = total 
   // 39,98 € − 2,00 € (5 %) + 3,50 € = 41,48 €.
   assert.deepEqual([created[0].subtotalCents, created[0].discountCents, created[0].shippingCents, created[0].totalCents], [3998, 200, 350, 4148]);
   const params = checkoutParameters({ ...stripe[0], orderReference: "BOUT-TEST", customerEmail: "l@example.test", successUrl: "https://s", cancelUrl: "https://c" });
-  assert.deepEqual([params.get("line_items[0][price_data][product_data][name]"), params.get("line_items[0][price_data][unit_amount]"), params.get("line_items[1][price_data][product_data][name]"), params.get("line_items[1][price_data][unit_amount]")], ["Articles", "3798", "Livraison", "350"]);
+  assert.match(params.get("line_items[0][price_data][product_data][name]"), /^Votre commande : \d+ articles?$/);
+  assert.deepEqual([params.get("line_items[0][price_data][unit_amount]"), params.get("line_items[1][price_data][product_data][name]"), params.get("line_items[1][price_data][unit_amount]")], ["3798", "Livraison", "350"]);
 });
 
 test("garde-fous : réponse incohérente ou Manager indisponible bloquent le devis ; prix public divergent = price_changed", async () => {

@@ -6,6 +6,7 @@ const { createManagerClient } = require("./_orkhan-shop-orders");
 const { createPaymentProvider } = require("./_payment");
 const { cancelUrl } = require("./_checkout-cancel");
 const { PICKUP_TIMINGS, SHIPPING_CONFIG } = require("./_shipping");
+const { checkoutPresentation, presentLines, publicBases } = require("./_stripe-presentation");
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -238,7 +239,10 @@ async function executeCheckout(input, options = {}) {
     idempotencyKey: attemptId,
     orderReference,
     currency: quote.currency,
-    lines: stripeLines(lines, quote),
+    // Lignes, montants et références inchangés ; seules la désignation, la description et la photo sont ajoutées.
+    lines: presentLines(stripeLines(lines, quote), quote.lines, { catalog: catalogue.catalog, bases: publicBases(origin, options.env || process.env) }),
+    presentation: checkoutPresentation(publicBases(origin, options.env || process.env)),
+    paymentMethodConfiguration: (options.env || process.env).STRIPE_PAYMENT_METHOD_CONFIGURATION,
     shippingCents: quote.shipping.priceCents,
     customerEmail: customerResult.customer.email,
     ...(hasCatalogueLines

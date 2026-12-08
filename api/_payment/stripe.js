@@ -6,15 +6,48 @@ const SIGNATURE_TOLERANCE_SECONDS = 300;
 function appendLineItem(params, index, line, currency) {
   const prefix = `line_items[${index}]`;
   params.set(`${prefix}[price_data][currency]`, currency.toLowerCase());
-  params.set(`${prefix}[price_data][product_data][name]`, line.name);
+  // Affichage seulement (api/_stripe-presentation.js) : désignation, description et photo ; prix et quantité inchangés.
+  params.set(`${prefix}[price_data][product_data][name]`, line.displayName || line.name);
+  if (typeof line.description === "string" && line.description) params.set(`${prefix}[price_data][product_data][description]`, line.description);
+  (Array.isArray(line.images) ? line.images.slice(0, 1) : []).forEach((url, imageIndex) => {
+    params.set(`${prefix}[price_data][product_data][images][${imageIndex}]`, url);
+  });
   params.set(`${prefix}[price_data][unit_amount]`, String(line.unitPriceCents));
   params.set(`${prefix}[quantity]`, String(line.quantity));
+}
+
+// Habillage de la page Stripe, propre aux sessions de la Boutique : rien n'est modifié dans les réglages du compte.
+function appendPresentation(params, presentation) {
+  if (!presentation) return;
+  if (presentation.locale) params.set("locale", presentation.locale);
+  const branding = presentation.branding || {};
+  if (branding.displayName) params.set("branding_settings[display_name]", branding.displayName);
+  if (branding.backgroundColor) params.set("branding_settings[background_color]", branding.backgroundColor);
+  if (branding.buttonColor) params.set("branding_settings[button_color]", branding.buttonColor);
+  if (branding.fontFamily) params.set("branding_settings[font_family]", branding.fontFamily);
+  if (branding.borderStyle) params.set("branding_settings[border_style]", branding.borderStyle);
+  if (branding.logoUrl) {
+    params.set("branding_settings[logo][type]", "url");
+    params.set("branding_settings[logo][url]", branding.logoUrl);
+  }
+  if (presentation.submitText) params.set("custom_text[submit][message]", presentation.submitText);
+  if (presentation.afterSubmitText) params.set("custom_text[after_submit][message]", presentation.afterSubmitText);
+}
+
+// Moyens de paiement : par défaut la carte seule, comme avant. Si STRIPE_PAYMENT_METHOD_CONFIGURATION désigne une
+// configuration de moyens de paiement réservée à la Boutique (carte, Apple Pay, Google Pay), elle la remplace.
+// Retour arrière : supprimer la variable d'environnement.
+function paymentMethodConfiguration(input) {
+  const value = typeof input.paymentMethodConfiguration === "string" ? input.paymentMethodConfiguration.trim() : "";
+  return /^pmc_[A-Za-z0-9]{8,255}$/.test(value) ? value : null;
 }
 
 function checkoutParameters(input) {
   const params = new URLSearchParams();
   params.set("mode", "payment");
-  params.set("payment_method_types[0]", "card");
+  const configuration = paymentMethodConfiguration(input);
+  if (configuration) params.set("payment_method_configuration", configuration);
+  else params.set("payment_method_types[0]", "card");
   params.set("client_reference_id", input.orderReference);
   params.set("metadata[orderReference]", input.orderReference);
   params.set("customer_email", input.customerEmail);
@@ -22,6 +55,7 @@ function checkoutParameters(input) {
   params.set("cancel_url", input.cancelUrl);
   if (Number.isSafeInteger(input.expiresAt)) params.set("expires_at", String(input.expiresAt));
   input.lines.forEach((line, index) => appendLineItem(params, index, line, input.currency));
+  appendPresentation(params, input.presentation);
   if (input.shippingCents > 0) {
     appendLineItem(params, input.lines.length, {
       name: "Livraison",

@@ -54,7 +54,11 @@ test("navigateur : seuls les chemins internes sont affichés ; la commande ne re
     manager: { ...fakePricingManager(), async createOrder(payload) { created.push(payload); return { reference: "BOUT-TEST" }; }, async attachPaymentReference() { return {}; } },
     payment: { provider: "STRIPE", async createCheckout(input) { stripe.push(input); return { providerRef: "cs_test_1", checkoutUrl: "https://checkout.stripe.test" }; } }
   });
-  assert.doesNotMatch(JSON.stringify(created) + JSON.stringify(stripe), /catalogue-photo|"href"|"photo"/);
+  // La commande du Manager ne reçoit ni photo ni lien. La page Stripe affiche la photo publique du produit (présentation
+  // du paiement), en URL absolue de la boutique, sans aucun lien de fiche.
+  assert.doesNotMatch(JSON.stringify(created), /catalogue-photo|"href"|"photo"/);
+  assert.doesNotMatch(JSON.stringify(stripe), /"href"|"photo"/);
+  assert.deepEqual(stripe[0].lines[0].images, ["https://boutique.test/api/catalogue-photo?id=00000000-0000-4000-9000-0000000000a1"]);
 });
 
 test("panier : miniature 80 × 80 px (60 × 60 px sur mobile), image entière, photo et nom cliquables", () => {
