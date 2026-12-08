@@ -5,6 +5,7 @@ const { applyCommercialPricing } = require("./_cart-pricing");
 const { chipNumbers, familyCodeInput, resolveFamilyEligibility } = require("./_family-benefit");
 const { clientIp, consumeRequest } = require("./_family-eligibility");
 const { createManagerClient } = require("./_orkhan-shop-orders");
+const { walletPaymentsEnabled } = require("./_payment/stripe");
 
 function send(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -121,7 +122,8 @@ async function handler(req, res) {
   }
   const result = await quoteCartRequest(req.body);
   if (result.error) return send(res, result.status || (result.error === "shipping_unavailable" ? 503 : result.error === "out_of_stock" || result.error === "product_not_purchasable" ? 409 : 400), result);
-  return send(res, 200, result);
+  // Affichage seulement : logos Apple Pay / Google Pay du panier selon l'activation effective de ces moyens de paiement.
+  return send(res, 200, { ...result, walletPayments: walletPaymentsEnabled() });
 }
 
 module.exports = handler;

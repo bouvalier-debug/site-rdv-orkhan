@@ -181,8 +181,14 @@ function verifyStripeSignature(rawBody, signatureHeader, secret, options = {}) {
   return (values.v1 || []).some((signature) => safeHexEqual(signature, expected));
 }
 
+// Apple Pay et Google Pay sont proposés seulement si la configuration Boutique est posée (même règle que le paiement).
+function walletPaymentsEnabled(env = process.env) {
+  return paymentMethodConfiguration({ paymentMethodConfiguration: env.STRIPE_PAYMENT_METHOD_CONFIGURATION }) !== null;
+}
+
 module.exports = {
   SIGNATURE_TOLERANCE_SECONDS,
+  walletPaymentsEnabled,
   checkoutParameters,
   createStripeAdapter,
   findCheckoutSessionByPaymentIntent,

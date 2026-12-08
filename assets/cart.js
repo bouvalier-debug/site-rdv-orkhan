@@ -932,6 +932,7 @@
         return;
       }
       lastResult = result;
+      container.querySelectorAll("[data-wallet-logo]").forEach((node) => { node.hidden = result?.walletPayments !== true; });
       const quote = result?.quote;
       // Livraison locale : la date retenue est celle du Manager ; une date devenue impossible est abandonnée et le devis
       // redemandé (première date compatible), sans jamais annoncer une date que la tournée ne peut tenir.
