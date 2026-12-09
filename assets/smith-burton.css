@@ -44,8 +44,7 @@ body:has(.sb-luxe){background:#0a0807}
 .sb-cta:hover{transform:translateY(-1px);box-shadow:0 14px 36px rgba(189,148,82,.38)}
 .sb-cta:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .sb-cta:focus-visible,.sb-details summary:focus-visible,.sb-buy input:focus-visible{outline:2px solid var(--sb-champagne);outline-offset:3px}
-.sb-pickup,.sb-family{margin:14px 0 0;color:var(--sb-muted);font-size:.88rem}
-.sb-family{margin-top:4px}
+.sb-pickup{margin:14px 0 0;color:var(--sb-muted);font-size:.88rem}
 .sb-ref{margin:14px 0 0;color:var(--sb-muted);font-size:.78rem}
 .sb .product-cart-confirmation{margin:12px 0 0;color:var(--sb-champagne)}
 .sb .product-cart-confirmation a{color:#fff}
@@ -56,8 +55,8 @@ body:has(.sb-luxe){background:#0a0807}
 .sb-ritual-grid strong{display:block;margin-bottom:4px;color:var(--sb-champagne);font-family:"Lora",Georgia,serif;font-size:1.25rem;font-weight:500}
 
 /* Film */
-.sb-film{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,72px);align-items:center}
-.sb-phone{width:min(300px,70vw);padding:10px;border:1px solid var(--sb-gold);border-radius:34px;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sb-film{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(36px,4.5vw,56px);padding-inline:max(0px,calc((100% - 860px)/2))}
+.sb-phone{width:min(260px,70vw);padding:10px;border:1px solid var(--sb-gold);border-radius:34px;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .sb-phone video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:26px;background:#000}
 
 /* Les deux soins */
@@ -85,6 +84,8 @@ body:has(.sb-luxe){background:#0a0807}
 .sb-details p{margin:0;padding:0 18px 18px;color:var(--sb-muted);font-size:.88rem;line-height:1.7}
 
 /* Ingrédients */
+.sb-actives{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+.sb-actives li{padding:7px 14px;border:1px solid var(--sb-line);border-radius:999px;color:var(--sb-champagne);font-size:.86rem}
 .sb-ingredient-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .sb-ingredient-photos figure{margin:0;overflow:hidden;border:1px solid var(--sb-line);border-radius:6px;aspect-ratio:4/5}
 .sb-ingredient-photos img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(.95) brightness(.95)}
@@ -133,5 +134,12 @@ body:has(.sb-luxe){background:#0a0807}
   .sb-offer{padding:18px}
   .sb-buy{align-items:stretch}
   .sb-buy .sb-cta{flex:1 1 220px}
+}
+@media (max-width:560px){
+  .sb-luxe .shop-header{flex-direction:column;align-items:stretch;gap:2px;padding-block:6px}
+  .sb-luxe .shop-header .shop-brand{flex:0 0 auto}
+  .sb-luxe .shop-header .shop-brand strong{font-size:1rem;white-space:nowrap;overflow-wrap:normal}
+  .sb-luxe .shop-header .shop-brand small{font-size:.6rem}
+  .sb-luxe .shop-header .shop-menu{justify-content:flex-end}
 }
 @media (prefers-reduced-motion:reduce){.sb-cta{transition:none}}

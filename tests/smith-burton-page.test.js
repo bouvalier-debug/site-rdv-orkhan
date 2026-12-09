@@ -38,7 +38,7 @@ test("le panier existant est réutilisé : mêmes hooks, mêmes scripts, aucun f
 
 test("aucun tarif Famille, aucun nombre de duos affiché ; l'achat se ferme avec le stock", () => {
   const html = render();
-  assert.doesNotMatch(html, /42,75|5 %|Prix Famille/);
+  assert.doesNotMatch(html, /42,75|5 %|Prix Famille|Avantage Famille/);
   assert.doesNotMatch(html, /Plus que|restant|\b6 duos?\b/i);
   const soldOut = render({ maxOrderQuantity: 0, availability: "out_of_stock" });
   assert.match(soldOut, /data-fiche-add disabled/);

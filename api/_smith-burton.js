@@ -50,6 +50,7 @@ const HYDRATING_DUO = {
   ingredients: {
     title: "Des actifs botaniques de Nouvelle-Zélande",
     text: "Miel de Manuka, kiwi, aloe vera, ginseng : la formule associe des actifs végétaux à une approche cosmétique inspirée de celle de l’humain. Selon la marque, 99 % des ingrédients du shampooing et 97 % de ceux de l’après-shampooing sont d’origine naturelle.",
+    actives: ["Miel de Manuka", "Kiwi", "Aloe vera", "Ginseng", "Huile de jojoba", "Huile d’amande douce", "Noix de coco", "Graines de lin", "Avoine"],
     photos: [
       { src: `${ASSETS}/aloe-vera.webp`, alt: "Gros plan sur une feuille d’aloe vera" },
       { src: `${ASSETS}/noix-de-coco.webp`, alt: "Flacon Hydrating Conditioner smith&burton posé à côté d’une noix de coco ouverte" }
@@ -160,14 +161,13 @@ function premiumBody(ctx) {
       <p class="availability availability-${esc(current.state)} sb-availability" data-fiche-availability>${esc(current.availability)}</p>
       ${buy}
       <p class="sb-pickup">Retrait gratuit à l’élevage, sur rendez-vous.</p>
-      <p class="sb-family">Avantage Famille Dynastie : appliqué dans le panier, après vérification.</p>
       <p class="fiche-ref sb-ref">Référence : <span data-fiche-ref>${esc(current.reference)}</span></p>
     </div>
   </section>
 
   <section class="sb-section sb-ritual">
     <p class="sb-eyebrow">Le rituel</p>
-    <h2>Deux soins, un seul geste de beauté</h2>
+    <h2>Deux soins, un rituel de beauté</h2>
     <div class="sb-ritual-grid">${c.complement.map(([name, text]) => `<p><strong>${esc(name)}</strong> ${esc(text)}</p>`).join("")}</div>
   </section>
 
@@ -186,6 +186,7 @@ function premiumBody(ctx) {
     <p class="sb-eyebrow">Les ingrédients</p>
     <h2>${esc(c.ingredients.title)}</h2>
     <p class="sb-section-lead">${esc(c.ingredients.text)}</p>
+    <ul class="sb-actives">${c.ingredients.actives.map((name) => `<li>${esc(name)}</li>`).join("")}</ul>
     <div class="sb-ingredient-photos">${c.ingredients.photos.map((photo) => `<figure${photo.wide ? ' class="wide"' : ""}><img src="${esc(photo.src)}" alt="${esc(photo.alt)}" loading="lazy"></figure>`).join("")}</div>
   </section>
 
