@@ -89,3 +89,12 @@ test("les ressources du catalogue Red Dingo restent servies sous /medailles-grav
     assert.doesNotMatch(entry.source, /[:*(]/, entry.source);
   }
 });
+
+test("robots.txt Boutique : seules les photos produits publiques sont explorables dans /api/", () => {
+  const robots = fs.readFileSync(path.join(root, "seo/robots-boutique.txt"), "utf8");
+  assert.match(robots, /^Allow: \/api\/catalogue-photo$/m);
+  assert.match(robots, /^Disallow: \/api\/$/m);
+  assert.match(robots, /^Disallow: \/panier\/$/m);
+  const allows = robots.split("\n").filter((l) => l.startsWith("Allow: /api/"));
+  assert.deepEqual(allows, ["Allow: /api/catalogue-photo"]);
+});
