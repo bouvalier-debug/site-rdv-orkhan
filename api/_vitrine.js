@@ -982,7 +982,7 @@ function renderFiche(catalogue, slug) {
   const ficheOffers = [...new Set(variants.map((variant) => variant.offerId).filter(Boolean))]
     .map((id) => ficheOfferHtml(offers.find((offer) => offer.id === id), id !== current.offerId, productNames)).join("");
   const purchase = fiche.showcase
-    ? '<p class="fiche-on-request">Produit sur commande, non achetable directement en ligne. <a href="https://www.dynastiedorkhan.com/contact/">Contactez-nous</a> pour en parler.</p>'
+    ? '<p class="fiche-on-request">Produit sur commande, non achetable directement en ligne. <a href="https://www.dynastiedorkhan.com/contact/">Contactez-moi</a> pour en parler.</p>'
     : `<div class="fiche-buy"><label>Quantité<input type="number" data-fiche-quantity min="1" max="${Math.max(current.maxQuantity, 1)}" value="1"${current.maxQuantity ? "" : " disabled"}></label><button type="button" class="btn-primary" data-fiche-add${current.maxQuantity ? "" : " disabled"}>Ajouter au panier</button></div>`
       + (fiche.variants.some((variant) => variant.onRequest) ? onRequestNoticeHtml(current.state !== "on_request") : "")
       + remiseModesHtml(catalogue, variants, current);
