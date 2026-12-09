@@ -4,6 +4,7 @@
 // partir du catalogue administré dans Orkhan Manager (déjà filtré par _orkhan-catalog.js). Aucune règle d'achat n'est
 // ajoutée ici : le panier, le devis et la commande recontrôlent prix, stock et disponibilité côté serveur.
 const { CATALOG_CONFIG, RED_DINGO_PRICE_CENTS } = require("./_catalog");
+const { premiumBody, premiumContentFor, premiumJsonLd } = require("./_smith-burton");
 const { BACK_TO_TOP, FACEBOOK_FAB, RAYONS, SHOP_FOOTER, SHOP_HEADER } = require("../scripts/shop-layout");
 const { RUBRIQUES, brandKey, cardsFor, fichesForCard, fichesOf, rubriqueByKey } = require("./_alimentation");
 const { familyRateOf, ficheOfferHtml, offerBannerHtml, offerForReference, offersAmong, runningOffers, tileBadgeHtml, tileNoteHtml, tileOffer } = require("./_offers");
@@ -369,7 +370,7 @@ function parcoursCard(item) {
     + `<p class="availability availability-parcours">${escapeHtml(item.note)}</p><a class="btn-voir" href="${item.href}">Voir le produit</a></div></article>`;
 }
 
-function page({ title, description, canonical, body, robots, hero, scripts = "" }) {
+function page({ title, description, canonical, body, robots, hero, scripts = "", head = "", mainClass = "vitrine" }) {
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -382,10 +383,10 @@ function page({ title, description, canonical, body, robots, hero, scripts = "" 
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&amp;family=Manrope:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/orkhan-design.css">
-  <link rel="stylesheet" href="/assets/vitrine.css">
+  <link rel="stylesheet" href="/assets/vitrine.css">${head ? `\n  ${head}` : ""}
 </head>
 <body>
-<main class="vitrine">
+<main class="${mainClass}">
   ${SHOP_HEADER}
   ${hero || ""}
   ${body}
@@ -724,6 +725,21 @@ function renderFiche(catalogue, slug) {
   }));
   const current = variants.find((variant) => variant.reference === selected.reference);
   const photos = current.photos;
+  const premium = premiumContentFor(fiche);
+  if (premium && !fiche.showcase) {
+    const premiumCtx = { fiche, current, photos, content: premium, helpers: { escapeHtml, money, photoHtml }, origin: ORIGIN };
+    return page({
+      title: `${fiche.name} | Boutique Dynastie d'Orkhan`,
+      description: `${premium.title} smith&burton : shampooing et après-shampooing Hydrating, 2 × 250 ml. ${premium.lead}`.replace(/\s+/g, " ").slice(0, 155),
+      canonical: `/produits/${encodeURIComponent(fiche.slug)}/`,
+      head: '<link rel="stylesheet" href="/assets/smith-burton.css">',
+      mainClass: "vitrine sb-luxe",
+      body: premiumBody(premiumCtx)
+        + `<script type="application/json" id="fiche-variants">${JSON.stringify(variants).replace(/</g, "\\u003c")}</script>`
+        + `<script type="application/ld+json">${JSON.stringify(premiumJsonLd(premiumCtx)).replace(/</g, "\\u003c")}</script>`,
+      scripts: '<script src="/assets/product-cart.js"></script>\n<script src="/assets/vitrine.js"></script>'
+    });
+  }
   const promoBadgePlaceholder = `<span class="tile-promo" data-fiche-promo-badge${current.promo ? "" : " hidden"}>${current.promo ? `−${current.promo.percent} %` : ""}</span>`;
   const gallery = photos.length
     ? `<div class="fiche-gallery"><div class="fiche-plate">${photoHtml(photos[0], "fiche-photo", "eager").replace("<img", '<img data-fiche-photo')}${promoBadgePlaceholder}</div><div class="fiche-thumbs" data-fiche-thumbs${photos.length > 1 ? "" : " hidden"}>${photos.map((photo, index) => `<button type="button" data-photo-index="${index}"${index === 0 ? ' aria-current="true"' : ""}>${photoHtml(photo, "")}</button>`).join("")}</div></div>`
