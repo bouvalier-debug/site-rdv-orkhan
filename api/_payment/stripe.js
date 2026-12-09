@@ -35,7 +35,7 @@ function appendPresentation(params, presentation) {
 }
 
 // Moyens de paiement : par défaut la carte seule, comme avant. Si STRIPE_PAYMENT_METHOD_CONFIGURATION désigne une
-// configuration de moyens de paiement réservée à la Boutique (carte, Apple Pay, Google Pay), elle la remplace.
+// configuration de moyens de paiement réservée à la Boutique (carte, Apple Pay, Google Pay, Bancontact, Link), elle la remplace.
 // Retour arrière : supprimer la variable d'environnement.
 function paymentMethodConfiguration(input) {
   const value = typeof input.paymentMethodConfiguration === "string" ? input.paymentMethodConfiguration.trim() : "";

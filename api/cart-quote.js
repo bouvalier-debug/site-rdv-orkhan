@@ -122,7 +122,7 @@ async function handler(req, res) {
   }
   const result = await quoteCartRequest(req.body);
   if (result.error) return send(res, result.status || (result.error === "shipping_unavailable" ? 503 : result.error === "out_of_stock" || result.error === "product_not_purchasable" ? 409 : 400), result);
-  // Affichage seulement : logos Apple Pay / Google Pay du panier selon l'activation effective de ces moyens de paiement.
+  // Affichage seulement : logos Apple Pay / Google Pay / Bancontact / Link du panier selon l'activation effective de ces moyens de paiement.
   return send(res, 200, { ...result, walletPayments: walletPaymentsEnabled() });
 }
 
