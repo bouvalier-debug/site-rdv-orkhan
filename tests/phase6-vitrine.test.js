@@ -179,7 +179,7 @@ test("routes : réponses en cache court, 404 Boutique pour une page inconnue, 50
 });
 
 test("gabarit commun : même en-tête sur toutes les pages Boutique, 404 statique à jour, titres H1 des pages juridiques", () => {
-  for (const file of ["medailles-gravees/index.html", "medailles-connectees/index.html", "cosmetiques/index.html", "panier/index.html", "panier/confirmation/index.html",
+  for (const file of ["medailles-gravees/index.html", "medailles-connectees/index.html", "panier/index.html", "panier/confirmation/index.html",
     "conditions-generales-de-vente/index.html", "confidentialite/index.html", "mentions-legales/index.html", "renoncer-au-contrat/index.html", "404.html"]) {
     const html = read(file);
     assert.equal(html.split(SHOP_HEADER).length, 2, file);

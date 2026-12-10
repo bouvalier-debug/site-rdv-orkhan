@@ -93,8 +93,8 @@ test("les lignes pages produits ne transmettent aucun prix au devis", () => {
   assert.doesNotMatch(JSON.stringify(payload), /price|total/i);
 });
 
-test("les trois pages chargent le panier commun et affichent son compteur", () => {
-  for (const file of ["medailles-gravees/index.html", "medailles-connectees/index.html", "cosmetiques/index.html"]) {
+test("les pages produits chargent le panier commun et affichent son compteur", () => {
+  for (const file of ["medailles-gravees/index.html", "medailles-connectees/index.html"]) {
     const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
     assert.match(html, /\/assets\/cart\.js/);
     assert.match(html, /data-cart-count/);
@@ -115,13 +115,10 @@ test("le configurateur Red Dingo n'envoie que les couleurs réellement proposée
 test("les anciens parcours directs ont été retirés au profit du panier commun", () => {
   const redDingo = fs.readFileSync(path.join(__dirname, "..", "medailles-gravees", "index.html"), "utf8");
   const animoco = fs.readFileSync(path.join(__dirname, "..", "medailles-connectees/index.html"), "utf8");
-  const cosmetics = fs.readFileSync(path.join(__dirname, "..", "cosmetiques/index.html"), "utf8");
   assert.doesNotMatch(redDingo, /\/api\/medaille-webhook/);
   assert.doesNotMatch(animoco, /id="connected-order"/);
-  assert.doesNotMatch(cosmetics, /id="send-request"/);
   assert.match(redDingo, /Commander et payer/);
   assert.match(animoco, /Ajouter au panier/);
-  assert.match(cosmetics, /Ajouter au panier/);
 });
 
 test("lot A3 : la fiche Animoco n'a plus de vérification de puce, elle reste dans le panier", () => {
@@ -153,11 +150,9 @@ test("la confirmation d'ajout mutualisée apparaît sous le bouton avec le lien 
   assert.equal(node.children[1].textContent, "Voir mon panier");
 });
 
-test("les trois pages utilisent la confirmation mutualisée avec leur libellé", () => {
+test("les pages produits utilisent la confirmation mutualisée avec leur libellé", () => {
   const redDingo = fs.readFileSync(path.join(__dirname, "..", "assets", "medailles-configurateur.js"), "utf8");
   const animoco = fs.readFileSync(path.join(__dirname, "..", "medailles-connectees", "order.js"), "utf8");
-  const cosmetics = fs.readFileSync(path.join(__dirname, "..", "cosmetiques", "index.html"), "utf8");
   assert.match(redDingo, /addLineGuarded\(store, line, \{ button, onAdded\(\) \{[\s\S]*?showAddConfirmation\(button, `Médaille \$\{m\.name\}/);
   assert.match(animoco, /addLineGuarded\(sharedCart,line,\{button,onAdded\(\)\{[^}]*showAddConfirmation\(button,"Médaille Animoco ajoutée au panier\.",message\)/);
-  assert.match(cosmetics, /addLineGuarded\([\s\S]*?showAddConfirmation\(button,`\$\{product\.name\} ajouté au panier\.`\)/);
 });

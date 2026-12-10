@@ -57,13 +57,11 @@ test("un ancien panier Artero affiche le refus existant et ne peut pas aller au 
   assert.match(read("assets/cart.js"), /checkoutButton\.disabled = !quote/);
 });
 
-test("vitrine : plus d'accès Cosmétiques Artero, page /cosmetiques/ sans bouton d'achat et hors index, sitemap sans cosmétiques", () => {
+test("vitrine : plus d'accès Cosmétiques Artero, ancienne page /cosmetiques/ supprimée et redirigée, sitemap sans cosmétiques", () => {
   const catalogue = { available: true, products: [] };
   for (const html of [vitrine.renderRayon(catalogue, "hygiene-et-soins"), vitrine.renderAccueil(catalogue)]) assert.doesNotMatch(html, /Cosmétiques Artero|href="\/cosmetiques\/"/);
-  const page = read("cosmetiques/index.html");
-  assert.doesNotMatch(page, /<button type="button" data-add=/);
-  assert.match(page, /<meta name="robots" content="noindex">/);
-  assert.match(page, /ne sont pas disponibles à la vente pour le moment/);
+  assert.equal(fs.existsSync(path.join(__dirname, "..", "cosmetiques/index.html")), false);
+  assert.equal(JSON.parse(read("vercel.json")).redirects.find((entry) => entry.source === "/cosmetiques/").destination, "/rayons/hygiene-et-soins/");
   assert.doesNotMatch(read("seo/sitemap-boutique.xml"), /cosmetiques/);
 });
 

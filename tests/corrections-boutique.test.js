@@ -50,8 +50,8 @@ test("A1 : en cas de mélange, rien n'est supprimé sans confirmation explicite 
   assert.equal(added, 1);
 });
 
-test("A1 : tous les points d'ajout (fiche produit, Red Dingo, Animoco, cosmétiques) passent par la vérification", () => {
-  for (const file of ["assets/vitrine.js", "assets/medailles-configurateur.js", "medailles-connectees/order.js", "cosmetiques/index.html"]) {
+test("A1 : tous les points d'ajout (fiche produit, Red Dingo, Animoco) passent par la vérification", () => {
+  for (const file of ["assets/vitrine.js", "assets/medailles-configurateur.js", "medailles-connectees/order.js"]) {
     assert.match(read(file), /addLineGuarded\(/, file);
     assert.doesNotMatch(read(file), /OrkhanProductCart\.addLine\(|productCart\.addLine\(/, file);
   }

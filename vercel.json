@@ -105,7 +105,22 @@
           "value": "rdv.dynastiedorkhan.com"
         }
       ],
-      "destination": "https://boutique.dynastiedorkhan.com/cosmetiques/:path*",
+      "destination": "https://boutique.dynastiedorkhan.com/rayons/hygiene-et-soins/",
+      "permanent": true
+    },
+    {
+      "source": "/cosmetiques",
+      "destination": "/rayons/hygiene-et-soins/",
+      "permanent": true
+    },
+    {
+      "source": "/cosmetiques/",
+      "destination": "/rayons/hygiene-et-soins/",
+      "permanent": true
+    },
+    {
+      "source": "/cosmetiques/index.html",
+      "destination": "/rayons/hygiene-et-soins/",
       "permanent": true
     },
     {

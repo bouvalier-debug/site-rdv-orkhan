@@ -12,7 +12,7 @@ const { VERCEL_ANALYTICS } = require("../scripts/shop-layout");
 const ROOT = path.join(__dirname, "..");
 const PAGES = [
   "404.html", "checklist-suivi-veterinaire/index.html", "conditions-generales-de-vente/index.html",
-  "confidentialite/index.html", "cosmetiques/index.html", "demande-de-rdv/index.html", "documents-elevage/index.html",
+  "confidentialite/index.html", "demande-de-rdv/index.html", "documents-elevage/index.html",
   "medailles-connectees/index.html", "medailles-gravees/index.html", "mentions-legales/index.html",
   "panier/confirmation/index.html", "panier/index.html", "renoncer-au-contrat/index.html", "suivi-sante-ckc/index.html"
 ];

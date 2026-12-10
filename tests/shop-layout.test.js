@@ -8,7 +8,7 @@ const { pageHtml } = require("../scripts/build-legal-pages");
 const root = path.join(__dirname, "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 const SHOP_PAGES = [
-  "medailles-gravees/index.html", "cosmetiques/index.html", "medailles-connectees/index.html", "panier/index.html",
+  "medailles-gravees/index.html", "medailles-connectees/index.html", "panier/index.html",
   "panier/confirmation/index.html", "conditions-generales-de-vente/index.html", "confidentialite/index.html",
   "mentions-legales/index.html", "renoncer-au-contrat/index.html"
 ];
@@ -47,10 +47,6 @@ test("K6 et P4 : plus de formulations techniques ni saisonnières visibles", () 
   for (const file of ["panier/index.html", "medailles-connectees/index.html"]) {
     assert.doesNotMatch(read(file), /côté serveur|par le serveur|par notre serveur|<code>cgv-/, file);
   }
-  const cosmetics = read("cosmetiques/index.html");
-  assert.doesNotMatch(cosmetics, /d'été|l'été|estival/);
-  assert.match(cosmetics, /Pack Été complet/);
-  assert.match(cosmetics, /id:'pack-ete'/);
 });
 
 test("K3 : la politique de confidentialité ne mentionne plus l'option et garde les autres données locales", () => {

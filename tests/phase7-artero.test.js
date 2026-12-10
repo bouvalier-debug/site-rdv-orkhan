@@ -72,10 +72,16 @@ test("rayon Hygiène et soins : produits Artero du catalogue avec photos d'origi
   assert.doesNotMatch(html, /Cosmétiques Artero/);
 });
 
-test("transition /cosmetiques/ : redirection 301 préparée mais non activée", () => {
+test("anciennes URL /cosmetiques : redirection permanente directe vers le rayon Hygiène et soins, photos Artero conservées", () => {
   const config = JSON.parse(read("vercel.json"));
-  assert.equal(config.redirects.some((entry) => entry.source === "/cosmetiques" || entry.source === "/cosmetiques/"), false);
-  assert.ok(fs.existsSync(path.join(__dirname, "..", "cosmetiques/index.html")));
-  const plan = JSON.parse(read("seo/phase7-bascule.json"));
-  assert.equal(plan.redirects[1].destination, "/rayons/hygiene-et-soins/");
+  for (const source of ["/cosmetiques", "/cosmetiques/", "/cosmetiques/index.html"]) {
+    assert.deepEqual(config.redirects.find((entry) => entry.source === source), { source, destination: "/rayons/hygiene-et-soins/", permanent: true }, source);
+  }
+  const rdv = config.redirects.find((entry) => entry.source === "/cosmetiques/:path*");
+  assert.equal(rdv.has[0].value, "rdv.dynastiedorkhan.com");
+  assert.equal(rdv.destination, "https://boutique.dynastiedorkhan.com/rayons/hygiene-et-soins/");
+  assert.ok(config.redirects.indexOf(rdv) < config.redirects.findIndex((entry) => entry.source === "/cosmetiques"), "règle rdv évaluée avant les règles Boutique");
+  assert.equal(fs.existsSync(path.join(__dirname, "..", "cosmetiques/index.html")), false);
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "cosmetiques/assets/artero-block.webp")));
+  assert.equal(config.redirects.some((entry) => /^\/cosmetiques\/assets/.test(entry.source)), false);
 });
