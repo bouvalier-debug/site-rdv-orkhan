@@ -77,7 +77,9 @@ function merchantItem(entry, data = redDingoData) {
     ["g:material", collection.material],
     ["g:google_product_category", GOOGLE_PRODUCT_CATEGORY],
     ["g:product_type", `Identification > Médailles gravées Red Dingo > ${collection.label}`],
-    ["g:custom_label_0", collection.label]
+    ["g:custom_label_0", collection.label],
+    // Politique de retour Merchant Center propre aux médailles gravées (produits personnalisés).
+    ["g:return_policy_label", "red-dingo-personnalise"]
   ];
   return { sku: entry.sku, fields };
 }

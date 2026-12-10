@@ -38,6 +38,7 @@ test("flux Merchant Red Dingo : 10 références, une par collection, données is
     assert.deepEqual(field(item, "gtin"), [entry.gtin]);
     assert.deepEqual(field(item, "mpn"), [entry.sku]);
     assert.doesNotMatch(item, /identifier_exists/);
+    assert.deepEqual(field(item, "return_policy_label"), ["red-dingo-personnalise"]);
     // Lien direct : modèle, couleur et taille présélectionnés.
     const link = new URL(field(item, "link")[0]);
     assert.equal(link.pathname, "/medailles-gravees/");
