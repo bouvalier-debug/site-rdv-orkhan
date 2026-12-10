@@ -1,0 +1,15 @@
+{
+  "_note": "Références Red Dingo diffusées dans le flux Google Merchant Center (fiches gratuites, France). Prix, couleur, taille, matière, image et disponibilité viennent de catalogue.json ; ce fichier ne contient que la sélection et les identifiants fabricant vérifiés (EAN et référence fabricant relevés le 10/12/2026 sur la page produit officielle Red Dingo indiquée). Ne jamais ajouter un EAN ou une référence fabricant non vérifiés. Pour étendre le flux : ajouter une entrée.",
+  "items": [
+    { "sku": "01-FM-WT-ME", "gtin": "9330725080881", "mpn": "01-FM-WT-ME", "source": "https://reddingo.fr/id-tag-flamingo-stainless-steel-enamel-01-fm/", "lifestyleImages": ["medailles-gravees/assets/medaille-porte-cles-red-dingo.jpg"] },
+    { "sku": "0X-PP-PU-ME", "gtin": "9330725045125", "mpn": "0X-PP-PU-ME", "source": "https://reddingo.fr/id-tag-paw-print-glitter-stainless-steel-enamel-0x-pp/" },
+    { "sku": "01-KT-OR-SM", "gtin": "9330725026841", "mpn": "01-KT-OR-SM", "source": "https://reddingo.fr/id-tag-kitten-stainless-steel-enamel-01-kt/" },
+    { "sku": "01-JD-RE-ME", "gtin": "9330725086807", "mpn": "01-JD-RE-ME", "source": "https://reddingo.fr/id-tag-alphabet-letter-d-stainless-steel-enamel-01-jd/" },
+    { "sku": "02-FH-ZZ-ME", "gtin": "9330725005518", "mpn": "02-FH-ZZ-ME", "source": "https://reddingo.fr/id-tag-fire-hydrant-flat-stainless-steel-02-fh/" },
+    { "sku": "08-HT-ZZ-ME", "gtin": "9330725055353", "mpn": "08-HT-ZZ-ME", "source": "https://reddingo.fr/id-tag-stainless-steel-diamante-heart-08-ht/" },
+    { "sku": "0T-CL-ZZ-ME", "gtin": "9330725088023", "mpn": "0T-CL-ZZ-ME", "source": "https://reddingo.fr/id-tag-titanium-circle-0t-cl/" },
+    { "sku": "03-DF-ZZ-ME", "gtin": "9330725005723", "mpn": "03-DF-ZZ-ME", "source": "https://reddingo.fr/id-tag-brass-dog-face-03-df/" },
+    { "sku": "09-HT-RG-ME", "gtin": "9330725085183", "mpn": "09-HT-RG-ME", "source": "https://reddingo.fr/id-tag-titanium-coated-heart-09-ht/" },
+    { "sku": "04-CH-PK-SM", "gtin": "9330725028593", "mpn": "04-CH-PK-SM", "source": "https://reddingo.fr/id-tag-plastic-cat-head-04-ch/" }
+  ]
+}

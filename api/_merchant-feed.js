@@ -1,0 +1,105 @@
+const engine = require("../assets/engraving-engine.js");
+const { redDingoData } = require("./_catalog");
+const selection = require("../data/red-dingo/merchant-selection.json");
+
+// Flux Google Merchant Center (fiches gratuites, France) des médailles Red Dingo sélectionnées.
+// Tout vient du catalogue généré (prix, couleur, taille, matière, images, disponibilité) ; la sélection n'apporte que
+// la liste des références et leurs identifiants fabricant vérifiés. Une référence absente du catalogue ou devenue
+// indisponible sort du flux. Servi par api/vitrine.js (vue=merchant-red-dingo) : le plan Hobby limite le nombre de fonctions.
+const ORIGIN = "https://boutique.dynastiedorkhan.com";
+const MIN_IMAGE_SIDE = 500;
+// Taxonomie Google : Animaux et articles pour animaux de compagnie > Articles pour animaux de compagnie > Médailles pour animaux de compagnie.
+const GOOGLE_PRODUCT_CATEGORY = "5093";
+
+let manifest = null;
+function imageSize(file) {
+  manifest ??= require("../data/red-dingo/sources/image-manifest.json");
+  const entry = manifest[String(file).replace(/^rd\//, "")];
+  return entry ? { width: entry.w, height: entry.h } : null;
+}
+
+function largeEnough(file) {
+  const size = imageSize(file);
+  return Boolean(size && size.width >= MIN_IMAGE_SIDE && size.height >= MIN_IMAGE_SIDE);
+}
+
+function xml(value) {
+  return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+const mm = (value) => String(value).replace(".", ",");
+const euros = (cents) => `${(cents / 100).toFixed(2)} EUR`;
+
+function engravingText(variant) {
+  const faces = ["main", "second"].map((key) => variant.faces[key]).filter(Boolean);
+  if (faces.length === 2) return `Gravure personnalisée sur les deux faces, jusqu'à ${variant.faces.main.maxLines} lignes par face`;
+  return `Gravure personnalisée au dos, jusqu'à ${faces[0].maxLines} lignes`;
+}
+
+function merchantItem(entry, data = redDingoData) {
+  const variant = engine.resolveVariant(data, entry.sku);
+  if (!variant) return null;
+  const { model, colour, size } = variant;
+  const collection = data.catalogue.collections.find((item) => item.id === model.collection);
+  const material = lower(collection.material);
+  const additional = [model.backImages?.[size.size], model.sizeImages?.[size.size]]
+    .filter((file) => file && file !== colour.front && largeEnough(file));
+  const lifestyle = Array.isArray(entry.lifestyleImages) ? entry.lifestyleImages : [];
+  const link = `${ORIGIN}/medailles-gravees/?modele=${encodeURIComponent(model.reference)}&couleur=${encodeURIComponent(colour.code)}&taille=${size.size}`;
+  const title = `Médaille personnalisée gravée Red Dingo ${model.name}, ${lower(colour.label)}, ${material}, taille ${size.size}`;
+  const description = [
+    `Médaille personnalisée Red Dingo ${model.name}, coloris ${lower(colour.label)}, collection ${collection.label} : ${material}, épaisseur ${collection.thickness}.`,
+    `Taille ${size.size} : ${mm(size.width)} × ${mm(size.height)} mm.`,
+    `${engravingText(variant)}, avec aperçu en direct avant la commande. Chaque texte est vérifié avant transmission à Red Dingo, qui fabrique et expédie la médaille.`,
+    "Elle se fixe au collier d'un chien ou d'un chat, et sert aussi de porte-clés ou d'étiquette d'identification pour un sac, un cartable, un sac à dos ou une valise.",
+    `Anneau fendu, gravure et livraison comprises dans le prix. ${collection.warranty}.`
+  ].join(" ");
+  const fields = [
+    ["g:id", entry.sku],
+    ["g:item_group_id", model.reference],
+    ["g:title", title],
+    ["g:description", description],
+    ["g:link", link],
+    ["g:image_link", `${ORIGIN}/medailles-gravees/${colour.front}`],
+    ...additional.map((file) => ["g:additional_image_link", `${ORIGIN}/medailles-gravees/${file}`]),
+    ...lifestyle.map((file) => ["g:lifestyle_image_link", `${ORIGIN}/${file}`]),
+    ["g:availability", "in_stock"],
+    ["g:price", euros(model.priceCents)],
+    ["g:condition", "new"],
+    ["g:brand", "Red Dingo"],
+    ...(entry.gtin ? [["g:gtin", entry.gtin]] : []),
+    ...(entry.mpn ? [["g:mpn", entry.mpn]] : []),
+    // Produit fabricant personnalisé par gravure : consigne Google pour les produits personnalisés.
+    ["g:is_bundle", "yes"],
+    ["g:color", colour.label],
+    ["g:size", size.size],
+    ["g:material", collection.material],
+    ["g:google_product_category", GOOGLE_PRODUCT_CATEGORY],
+    ["g:product_type", `Identification > Médailles gravées Red Dingo > ${collection.label}`],
+    ["g:custom_label_0", collection.label]
+  ];
+  return { sku: entry.sku, fields };
+}
+
+function redDingoMerchantFeed(data = redDingoData, items = selection.items) {
+  const entries = items.map((entry) => merchantItem(entry, data)).filter(Boolean);
+  const body = entries.map(({ fields }) => [
+    "    <item>",
+    ...fields.map(([tag, value]) => `      <${tag}>${xml(value)}</${tag}>`),
+    "      <g:shipping><g:country>FR</g:country><g:price>0.00 EUR</g:price></g:shipping>",
+    "    </item>"
+  ].join("\n")).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Boutique Dynastie d'Orkhan : médailles gravées Red Dingo</title>
+    <link>${ORIGIN}/medailles-gravees/</link>
+    <description>Médailles personnalisées gravées Red Dingo</description>
+${body}
+  </channel>
+</rss>
+`;
+}
+
+module.exports = { MIN_IMAGE_SIDE, imageSize, merchantItem, redDingoMerchantFeed };

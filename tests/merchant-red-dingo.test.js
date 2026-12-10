@@ -1,0 +1,71 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const engine = require("../assets/engraving-engine.js");
+const { redDingoData } = require("../api/_catalog");
+const { MIN_IMAGE_SIDE, imageSize, redDingoMerchantFeed } = require("../api/_merchant-feed");
+const selection = require("../data/red-dingo/merchant-selection.json");
+const handler = require("../api/vitrine");
+
+const root = path.join(__dirname, "..");
+const items = (feed) => [...feed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1].replace(/<g:shipping>[\s\S]*?<\/g:shipping>/, ""));
+const field = (item, tag) => [...item.matchAll(new RegExp(`<g:${tag}>([^<]*)</g:${tag}>`, "g"))].map((m) => m[1].replace(/&amp;/g, "&"));
+const eanValid = (code) => /^\d{13}$/.test(code)
+  && (10 - ([...code.slice(0, 12)].reduce((sum, d, i) => sum + Number(d) * (i % 2 ? 3 : 1), 0) % 10)) % 10 === Number(code[12]);
+
+test("flux Merchant Red Dingo : 10 références, une par collection, données issues du catalogue", () => {
+  const feed = redDingoMerchantFeed();
+  const list = items(feed);
+  assert.equal(list.length, 10);
+  const collections = new Set();
+  for (const [index, item] of list.entries()) {
+    const entry = selection.items[index];
+    const variant = engine.resolveVariant(redDingoData, entry.sku);
+    assert.ok(variant, entry.sku);
+    collections.add(variant.model.collection);
+    assert.deepEqual(field(item, "id"), [entry.sku]);
+    assert.deepEqual(field(item, "item_group_id"), [variant.model.reference]);
+    assert.deepEqual(field(item, "price"), [`${(variant.model.priceCents / 100).toFixed(2)} EUR`]);
+    assert.deepEqual(field(item, "size"), [variant.size.size]);
+    assert.deepEqual(field(item, "color"), [variant.colour.label]);
+    assert.deepEqual(field(item, "availability"), ["in_stock"]);
+    assert.match(field(item, "title")[0], /^Médaille personnalisée gravée Red Dingo /);
+    assert.ok(field(item, "title")[0].length <= 150);
+    assert.match(field(item, "description")[0], /porte-clés/);
+    // Identifiants fabricant : uniquement ceux vérifiés, jamais d'identifier_exists automatique.
+    assert.ok(eanValid(entry.gtin), entry.gtin);
+    assert.deepEqual(field(item, "gtin"), [entry.gtin]);
+    assert.deepEqual(field(item, "mpn"), [entry.sku]);
+    assert.doesNotMatch(item, /identifier_exists/);
+    // Lien direct : modèle, couleur et taille présélectionnés.
+    const link = new URL(field(item, "link")[0]);
+    assert.equal(link.pathname, "/medailles-gravees/");
+    assert.equal(engine.skuFor(engine.findModel(redDingoData, link.searchParams.get("modele")), link.searchParams.get("couleur"), link.searchParams.get("taille")), entry.sku);
+    // Images : fichiers présents dans le dépôt, au moins 500 × 500 pour les visuels produit.
+    const images = [...field(item, "image_link"), ...field(item, "additional_image_link")];
+    for (const url of images) {
+      const file = new URL(url).pathname.replace(/^\/medailles-gravees\//, "");
+      assert.ok(fs.existsSync(path.join(root, "medailles-gravees", file)), file);
+      const size = imageSize(file);
+      assert.ok(size && size.width >= MIN_IMAGE_SIDE && size.height >= MIN_IMAGE_SIDE, `${file} ${JSON.stringify(size)}`);
+    }
+    for (const url of field(item, "lifestyle_image_link")) assert.ok(fs.existsSync(path.join(root, new URL(url).pathname)), url);
+  }
+  assert.equal(collections.size, 10);
+});
+
+test("flux Merchant : une référence absente ou indisponible sort du flux", () => {
+  const feed = redDingoMerchantFeed(redDingoData, [{ sku: "01-FM-WT-ME", gtin: "9330725080881", mpn: "01-FM-WT-ME" }, { sku: "99-XX-ZZ-ME" }]);
+  assert.equal(items(feed).length, 1);
+});
+
+test("vitrine sert le flux en XML sans interroger le Manager", async () => {
+  const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(code) { this.statusCode = code; return this; }, send(body) { this.body = body; return this; } };
+  await handler({ method: "GET", query: { vue: "merchant-red-dingo" } }, res, { listCatalogue: async () => { throw new Error("Manager interrogé"); } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers["Content-Type"], "application/xml; charset=utf-8");
+  assert.equal(items(res.body).length, 10);
+  const rewrite = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8")).rewrites.find((r) => r.source === "/merchant/red-dingo-fr.xml");
+  assert.equal(rewrite.destination, "/api/vitrine?vue=merchant-red-dingo");
+});

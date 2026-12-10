@@ -235,6 +235,10 @@
       "destination": "/api/vitrine?vue=sitemap"
     },
     {
+      "source": "/merchant/red-dingo-fr.xml",
+      "destination": "/api/vitrine?vue=merchant-red-dingo"
+    },
+    {
       "source": "/robots.txt",
       "has": [
         {
