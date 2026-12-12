@@ -62,22 +62,60 @@
       const data = await ask({ action: "delivery-communes", query });
       result.replaceChildren();
       if (!data.enabled) { result.append(el("p", "", "La livraison locale n’est pas proposée pour le moment. Le retrait à l’élevage reste gratuit.")); return; }
-      if (!data.communes.length) {
-        result.append(el("p", "local-delivery-miss", "Cette commune n’est pas desservie pour le moment. Le retrait à l’élevage reste gratuit, sur rendez-vous ; contactez-moi si vous souhaitez en parler."));
+      const api = carte || await Promise.race([carteLoading || loadCarte(), new Promise((resolve) => setTimeout(resolve, 4000, null))]);
+      const fold = (value) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const key = fold(query);
+      // Une saisie qui correspond exactement à une commune desservie prime sur les correspondances partielles.
+      const postal = /^\d{5}$/.test(query.replace(/\s/g, ""));
+      const exact = postal ? [] : data.communes.filter((commune) => fold(commune.name) === key);
+      const shown = exact.length ? exact : data.communes;
+      const unserved = api ? api.identify(query).filter((item) => !item.served) : [];
+      if (!exact.length && unserved.length && (!postal || !shown.length)) {
+        result.append(el("p", "local-delivery-miss", "Notre service de livraison locale ne couvre pas votre commune. Le retrait à l’élevage reste possible."));
+        if (api.hasMap) api.select(unserved[0].code);
+        return;
+      }
+      if (!shown.length) {
+        // Jamais présentée comme « non desservie » : sans contours, la Boutique ne peut pas distinguer les deux cas.
+        result.append(el("p", "local-delivery-miss", api && api.hasContours
+          ? "Je ne reconnais pas cette commune. Vérifiez la saisie : indiquez le nom complet de la commune ou son code postal à cinq chiffres."
+          : "Je ne trouve pas cette commune parmi les communes desservies. Vérifiez la saisie ; le retrait à l’élevage reste gratuit, sur rendez-vous."));
         return;
       }
       const list = el("ul", "local-delivery-communes");
-      for (const commune of data.communes) {
+      for (const commune of shown) {
         const row = el("li");
         row.append(el("strong", "", `${commune.name} (${commune.postalCode})`), el("span", "", `Desservie : ${commune.tours.join(", ")}. ${conditions(commune)}`));
         list.append(row);
       }
       result.append(list);
-      if (data.communes.length > 1) result.append(el("p", "local-delivery-note", "Plusieurs communes partagent ce code postal : choisissez la vôtre au panier."));
+      if (shown.length > 1) result.append(el("p", "local-delivery-note", "Plusieurs communes correspondent ou partagent ce code postal : choisissez la vôtre au panier."));
+      if (api && api.hasMap && shown.length === 1) api.select(shown[0].inseeCode);
     } catch {
       result.replaceChildren(el("p", "", "La vérification est momentanément indisponible. Réessayez dans quelques instants."));
     }
   });
+
+  // Carte des secteurs : chargée seulement quand la section approche de l'écran (ou si l'ancre est visée), pour ne pas
+  // ralentir le catalogue. Si elle est indisponible, le vérificateur et le calendrier restent seuls.
+  let carte = null, carteLoading = null;
+  function loadCarte() {
+    if (carteLoading) return carteLoading;
+    carteLoading = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "/assets/livraison-carte.js";
+      script.onload = () => window.livraisonCarte.start({ section, ask, el, money }).then((api) => { carte = api; resolve(api); }, () => resolve(null));
+      script.onerror = () => resolve(null);
+      document.head.append(script);
+    });
+    return carteLoading;
+  }
+  if (location.hash === "#livraison-locale" || !("IntersectionObserver" in window)) loadCarte();
+  else {
+    const watcher = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) { watcher.disconnect(); loadCarte(); } }, { rootMargin: "600px 0px" });
+    watcher.observe(section);
+  }
+  addEventListener("hashchange", () => { if (location.hash === "#livraison-locale") loadCarte(); });
 
   loadCalendar();
 }());

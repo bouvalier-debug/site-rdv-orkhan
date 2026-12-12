@@ -117,7 +117,7 @@ test("recherche de commune : seuls les champs publics sont renvoyés", async () 
 });
 
 test("aucune valeur commerciale de livraison figée dans le code de la Boutique", () => {
-  const files = ["api/_shipping.js", "api/_cart-pricing.js", "api/_checkout.js", "api/cart-quote.js", "assets/cart.js", "assets/livraison-locale.js", "api/_vitrine.js"];
+  const files = ["api/_shipping.js", "api/_cart-pricing.js", "api/_checkout.js", "api/cart-quote.js", "assets/cart.js", "assets/livraison-locale.js", "assets/livraison-carte.js", "api/_vitrine.js"];
   for (const file of files) {
     const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
     // (490 reste le tarif Animoco Belgique historique de _shipping.js, sans lien avec la livraison locale.)
@@ -146,4 +146,37 @@ test("fiche : modes de remise selon la fiche OM et l'interrupteur ; page Croquet
   const closed = vitrine.renderAlimentation(catalogue(false), "croquettes");
   assert.match(closed, /Bien plus qu’un sac de croquettes\./);
   assert.doesNotMatch(closed, /livraison-locale|La livraison locale/);
+});
+
+test("carte des secteurs : relais en lecture seule du Manager, champs publics seulement, rien de figé", async () => {
+  const calls = [];
+  const raw = { ok: true, enabled: true, tours: [{ name: "Vendredi", weekday: 5, cutoffWeekday: 4, cutoffTime: "12:00", secret: "x" }, { name: "Mauvais", weekday: 12 }],
+    communes: [{ inseeCode: "59409", name: "Monchecourt", postalCode: "59234", freeThresholdCents: 5900, feeCents: 490, weekdays: [5], sector: "interne", supplier: "x" }, { inseeCode: "59000", name: "Sans jour", postalCode: "59000", weekdays: [] }] };
+  const result = await localDeliveryRequest({ action: "delivery-map" }, { manager: { async localDelivery(payload) { calls.push(payload); return raw; } } });
+  assert.deepEqual(calls, [{ action: "map" }]);
+  assert.deepEqual(result.tours, [{ name: "Vendredi", weekday: 5, cutoffWeekday: 4, cutoffTime: "12:00" }]);
+  assert.deepEqual(result.communes, [{ inseeCode: "59409", name: "Monchecourt", postalCode: "59234", freeThresholdCents: 5900, feeCents: 490, weekdays: [5] }]);
+  const off = await localDeliveryRequest({ action: "delivery-map" }, { manager: { async localDelivery() { return { enabled: false }; } } });
+  assert.deepEqual(off, { enabled: false, tours: [], communes: [] });
+  const down = await localDeliveryRequest({ action: "delivery-map" }, { manager: { async localDelivery() { throw new Error("hors ligne"); } } });
+  assert.equal(down.error, "local_delivery_info_unavailable");
+});
+
+test("page Croquettes : carte intégrée dans #livraison-locale, un seul champ, aucune donnée de commune dans la page", () => {
+  const product = { reference: "croq-a", name: "Croquettes A", family: "CROQUETTES", description: "", publicPriceCents: 4500, familyPriceCents: null, weightGrams: 12000, purchasable: true, maxOrderQuantity: 5, photos: [], shelf: "ALIMENTATION", subcategory: "croquettes", variantGroup: null, variantLabel: null, variantOptions: null, displayOrder: 0, onRequest: false, brand: "Test", lifeStages: [], traits: [], dogSize: null, energyKcalPerKg: null, isNew: false, publishedAt: null, availability: "in_stock", listed: true, giftOnly: false, packagingBonus: "", localDelivery: true, supplyLeadDays: null };
+  const page = vitrine.renderAlimentation({ available: true, products: [product], brandCards: null, commercial: null, localDeliveryEnabled: true }, "croquettes");
+  assert.match(page, /id="livraison-locale"[\s\S]*data-ld-map[\s\S]*data-local-delivery-calendar/);
+  assert.equal((page.match(/data-local-delivery-form/g) || []).length, 1);
+  assert.equal((page.match(/<input id="livraison-commune"/g) || []).length, 1);
+  assert.doesNotMatch(page, /livraison-contours|59409|Retrait gratuit<\/b>/);
+});
+
+test("contours : fichier séparé, communes avec code INSEE, géométrie et codes postaux ; chargé à la demande", () => {
+  const geo = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "assets/livraison-contours.json"), "utf8"));
+  assert.ok(geo.communes.length >= 400);
+  assert.ok(geo.communes.every((c) => /^\d[\dAB]\d{3}$/.test(c.c) && c.n && Array.isArray(c.cp) && c.g.length));
+  assert.equal(new Set(geo.communes.map((c) => c.c)).size, geo.communes.length);
+  const loader = fs.readFileSync(path.join(__dirname, "..", "assets/livraison-locale.js"), "utf8");
+  assert.match(loader, /IntersectionObserver/);
+  assert.doesNotMatch(loader, /livraison-contours/);
 });

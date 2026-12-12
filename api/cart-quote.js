@@ -83,13 +83,26 @@ async function quoteCartRequest(input, options = {}) {
 // Chantier 5 : calendrier des tournées et recherche de commune, servis par cette même fonction (pas de fonction
 // Vercel supplémentaire). Paramètres lus en direct dans Orkhan Manager, sans cache ; aucune donnée enregistrée.
 async function localDeliveryRequest(body, options = {}) {
-  const action = body.action === "delivery-communes" ? "communes" : "overview";
+  const action = body.action === "delivery-communes" ? "communes" : body.action === "delivery-map" ? "map" : "overview";
   const query = typeof body.query === "string" ? body.query.trim().slice(0, 60) : "";
   try {
     const manager = options.manager || createManagerClient(options.managerOptions);
     const raw = await manager.localDelivery(action === "communes" ? { action, query } : { action });
     const money = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : null);
     const text = (value, max = 100) => (typeof value === "string" ? value.slice(0, max) : "");
+    if (action === "map") {
+      // Carte des secteurs : relais en lecture seule de ce que le Manager sert ; seuls les champs publics sont gardés.
+      const day = (value) => (Number.isInteger(value) && value >= 1 && value <= 7 ? value : null);
+      return {
+        enabled: raw.enabled === true,
+        tours: (Array.isArray(raw.tours) ? raw.tours : []).slice(0, 14).map((tour) => ({ name: text(tour.name, 80), weekday: day(tour.weekday), cutoffWeekday: day(tour.cutoffWeekday), cutoffTime: /^\d{2}:\d{2}$/.test(tour.cutoffTime) ? tour.cutoffTime : "" })).filter((tour) => tour.weekday),
+        communes: (Array.isArray(raw.communes) ? raw.communes : []).slice(0, 1500).map((item) => ({
+          inseeCode: text(item.inseeCode, 5), name: text(item.name), postalCode: text(item.postalCode, 5),
+          freeThresholdCents: money(item.freeThresholdCents), feeCents: money(item.feeCents),
+          weekdays: (Array.isArray(item.weekdays) ? item.weekdays : []).map(day).filter(Boolean).slice(0, 7)
+        })).filter((item) => item.inseeCode && item.weekdays.length)
+      };
+    }
     if (action === "communes") {
       return { enabled: raw.enabled === true, communes: (Array.isArray(raw.communes) ? raw.communes : []).slice(0, 20).map((item) => ({
         name: text(item.name), postalCode: text(item.postalCode, 5), inseeCode: text(item.inseeCode, 5),
@@ -112,7 +125,7 @@ async function localDeliveryRequest(body, options = {}) {
 
 async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "method_not_allowed" });
-  if (req.body?.action === "delivery-overview" || req.body?.action === "delivery-communes") {
+  if (req.body?.action === "delivery-overview" || req.body?.action === "delivery-communes" || req.body?.action === "delivery-map") {
     const result = await localDeliveryRequest(req.body);
     return send(res, result.error ? result.status : 200, result);
   }
