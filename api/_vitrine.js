@@ -859,16 +859,17 @@ const NUTRITION_ICONS = {
   actualisation: '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12A7.5 7.5 0 0 1 17.5 6.9"/><path d="M17.5 3v4h-4M6.5 21v-4h4"/>',
   espace: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6"/>'
 };
+// [pictogramme, intitulé complet (ordinateur), intitulé court (smartphone : grille de deux colonnes)]
 const NUTRITION_BENEFITS = [
-  ["fiche", "Fiche alimentaire personnalisée"],
-  ["ration", "Ration quotidienne et répartition des repas"],
-  ["budget", "Budget journalier, mensuel et annuel"],
-  ["comparaison", "Comparaison des aliments"],
-  ["transition", "Plan de transition alimentaire"],
-  ["suivi", "Suivi du poids et du stock de croquettes"],
-  ["renouvellement", "Prévision du prochain renouvellement"],
-  ["actualisation", "Actualisation gratuite de la fiche alimentaire"],
-  ["espace", "Espace client personnel accessible à tout moment"]
+  ["fiche", "Fiche alimentaire personnalisée", "Fiche personnalisée"],
+  ["ration", "Ration quotidienne et répartition des repas", "Ration et repas"],
+  ["budget", "Budget journalier, mensuel et annuel", "Budget jour, mois, an"],
+  ["comparaison", "Comparaison des aliments", "Comparaison des aliments"],
+  ["transition", "Plan de transition alimentaire", "Plan de transition"],
+  ["suivi", "Suivi du poids et du stock de croquettes", "Suivi poids et stock"],
+  ["renouvellement", "Prévision du prochain renouvellement", "Prochain renouvellement"],
+  ["actualisation", "Actualisation gratuite de la fiche alimentaire", "Fiche actualisée gratuitement"],
+  ["espace", "Espace client personnel accessible à tout moment", "Espace client permanent"]
 ];
 const NUTRITION_STEPS = [
   ["Présentez-nous votre chien", "Renseignez son profil depuis votre espace personnel."],
@@ -877,13 +878,13 @@ const NUTRITION_STEPS = [
 ];
 function nutritionShowcaseHtml() {
   const icon = (key) => `<svg class="nutri-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${NUTRITION_ICONS[key]}</svg>`;
-  const benefits = NUTRITION_BENEFITS.map(([key, label]) => `<li>${icon(key)}<span>${escapeHtml(label)}</span></li>`).join("");
+  const benefits = NUTRITION_BENEFITS.map(([key, label, short]) => `<li>${icon(key)}<span class="nutri-full">${escapeHtml(label)}</span><span class="nutri-short">${escapeHtml(short)}</span></li>`).join("");
   const steps = NUTRITION_STEPS.map(([title, text], index) => `<li><span class="nutri-step-num" aria-hidden="true">${index + 1}</span><div><strong>${escapeHtml(title)}</strong><span>${escapeHtml(text)}</span></div></li>`).join("");
-  return `<section class="nutrition-showcase" id="orkhan-nutrition" aria-labelledby="nutrition-title"><div class="nutri-main"><div class="nutri-copy"><p class="nutri-kicker">Orkhan Nutrition</p><h2 id="nutrition-title">Bien plus qu’un sac de croquettes.</h2>`
+  return `<p class="rayon-jump"><a class="btn-primary" href="#catalogue-croquettes">Voir les croquettes <span aria-hidden="true">↓</span></a></p><section class="nutrition-showcase" id="orkhan-nutrition" aria-labelledby="nutrition-title"><div class="nutri-main"><div class="nutri-copy"><p class="nutri-kicker">Orkhan Nutrition</p><h2 id="nutrition-title">Bien plus qu’un sac de croquettes.</h2>`
     + `<p class="nutri-lede">Parce que chaque chien est différent, nous vous proposons un accompagnement alimentaire personnalisé et gratuit.</p>`
     + `<p>Nous vous aidons à choisir son alimentation, à déterminer sa ration quotidienne et à maîtriser votre budget, tout en tenant compte de ses besoins.</p>`
     + `<p class="nutri-signature">Ses croquettes. Ses besoins. Votre budget.</p>`
-    + `<p class="nutri-actions"><a class="btn-gold" href="${ACCOUNT_URL}/nutrition">Demander ma fiche alimentaire</a><a class="btn-ghost" href="${ACCOUNT_URL}/">Accéder à mon espace personnel</a></p>`
+    + `<p class="nutri-actions"><a class="btn-gold" href="${ACCOUNT_URL}/nutrition/demande">Demander ma fiche alimentaire</a><a class="btn-ghost" href="${ACCOUNT_URL}/">Accéder à mon espace personnel</a></p>`
     + `<p class="nutri-reassure">Service gratuit et facultatif, sans abonnement et sans engagement. L’achat de croquettes reste possible sans compte.</p></div>`
     + `<ul class="nutri-benefits" aria-label="Les avantages d’Orkhan Nutrition">${benefits}</ul></div>`
     + `<div class="nutri-how"><h3>Comment ça marche ?</h3><ol class="nutri-steps">${steps}</ol></div></section>`;
@@ -955,7 +956,7 @@ function renderAlimentation(catalogue, rubriqueKey, brandSlug) {
     description: card ? `${rubrique.label} ${card.name} : tous les produits de la marque à la boutique de l'Élevage de la Dynastie d'Orkhan.` : `${rubrique.all} de la boutique de l'Élevage de la Dynastie d'Orkhan, toutes marques.`,
     canonical: card ? `${base}${card.slug}/` : base,
     hero: heroHtml(title, card ? `Tous les produits ${card.name} en ${rubrique.label.toLocaleLowerCase("fr")}` : "Toutes les marques", true, null, { eyebrow: `Rayon ${rayon.label}`, shots: shotsOf(items) }),
-    body: `${rayonsNav(rayon.key)}${crumbs}${card ? offerBanner(catalogue, items, { linkToBrand: false }) : ""}${service}<section class="rayon-listing" aria-label="${escapeHtml(title)}">${listing}</section>${rubrique.key === "croquettes" && items.length ? toolsHtml(true) : ""}`,
+    body: `${rayonsNav(rayon.key)}${crumbs}${card ? offerBanner(catalogue, items, { linkToBrand: false }) : ""}${service}<section class="rayon-listing"${rubrique.key === "croquettes" && !card ? ' id="catalogue-croquettes"' : ""} aria-label="${escapeHtml(title)}">${listing}</section>${rubrique.key === "croquettes" && items.length ? toolsHtml(true) : ""}`,
     scripts
   });
 }

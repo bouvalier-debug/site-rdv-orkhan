@@ -19,10 +19,18 @@ test("rayon Croquettes : présentation Orkhan Nutrition complète, accès exista
   ]) assert.ok(page.includes(benefit), benefit);
   assert.match(page, /Comment ça marche \?/);
   for (const step of ["Présentez-nous votre chien", "Demandez votre fiche alimentaire", "Profitez d’un suivi personnalisé"]) assert.ok(page.includes(step), step);
-  assert.match(page, /href="https:\/\/compte\.dynastiedorkhan\.com\/nutrition">Demander ma fiche alimentaire</);
+  assert.match(page, /href="https:\/\/compte\.dynastiedorkhan\.com\/nutrition\/demande">Demander ma fiche alimentaire</);
   assert.match(page, /href="https:\/\/compte\.dynastiedorkhan\.com\/">Accéder à mon espace personnel</);
   assert.match(page, /gratuit et facultatif, sans abonnement et sans engagement\. L’achat de croquettes reste possible sans compte\./);
   assert.equal((page.match(/<svg class="nutri-icon"/g) || []).length, 9);
+  // Smartphone : intitulés courts (grille de deux colonnes), les intitulés complets restent pour l’ordinateur.
+  assert.equal((page.match(/<span class="nutri-short">/g) || []).length, 9);
+  assert.equal((page.match(/<span class="nutri-full">/g) || []).length, 9);
+  assert.doesNotMatch(page, /nutri-short" aria-hidden/);
+  // Accès direct au catalogue par ancre, en haut de page.
+  assert.match(page, /<a class="btn-primary" href="#catalogue-croquettes">Voir les croquettes/);
+  assert.match(page, /<section class="rayon-listing" id="catalogue-croquettes"/);
+  assert.ok(page.indexOf("#catalogue-croquettes") < page.indexOf("id=\"orkhan-nutrition\""));
 });
 
 test("rayon Croquettes : la présentation ne retire rien (carte de livraison, filtres, tuiles, outils) et ne duplique pas la signature", () => {
