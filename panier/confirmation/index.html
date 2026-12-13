@@ -11,12 +11,12 @@
   <link rel="stylesheet" href="/assets/orkhan-design.css">
   <style>
     .confirmation-shell{max-width:760px;margin:0 auto;padding:72px 20px 96px}.confirmation-card{padding:38px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);text-align:center}.confirmation-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:var(--cream);color:var(--wine);font-size:2rem;font-weight:900}.confirmation-card h1{margin:0 0 12px;color:var(--wine);font-size:clamp(2rem,5vw,3.3rem)}.confirmation-card p{margin:8px auto;max-width:620px;color:var(--muted)}.confirmation-reference{margin:24px 0;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--cream)}.confirmation-reference span{display:block;color:var(--muted);font-size:.82rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.confirmation-reference strong{display:block;margin-top:5px;color:var(--ink);font-size:1.15rem;overflow-wrap:anywhere}.confirmation-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}.confirmation-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:800}.confirmation-actions .primary{background:var(--wine);color:#fff}.confirmation-actions .secondary{border:1px solid var(--line);color:var(--wine);background:#fff}.confirmation-note{margin-top:22px!important;font-size:.84rem}.status-pending .confirmation-icon{background:#fff3da}.status-error .confirmation-icon{background:#fde8e8;color:#8f1d2c}@media(max-width:520px){.confirmation-shell{padding:36px 14px 64px}.confirmation-card{padding:26px 18px}}
-  </style>
+  .confirmation-actions [hidden],.confirmation-note[hidden]{display:none!important}</style>
   <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.va("beforeSend",function(e){try{var u=new URL(e.url);e.url=u.origin+u.pathname}catch(_){return null}return e});</script><script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <main class="confirmation-shell">
-    <a class="shop-return-link" href="https://www.dynastiedorkhan.com/">← Retour au site de l’élevage</a><header class="shop-header"><a class="shop-brand" href="/"><img src="/medailles-gravees/assets/logo-dynastie-orkhan.png" alt="" width="76" height="76"><span><strong>Dynastie d’Orkhan</strong><small>La boutique</small></span></a><nav class="shop-menu" aria-label="Navigation de la boutique"><a href="/">Accueil</a><details class="shop-rayons"><summary>Rayons</summary><ul><li><a href="/rayons/alimentation/">Alimentation</a></li><li><a href="/rayons/sellerie/">Sellerie</a></li><li><a href="/rayons/identification/">Médailles</a></li><li><a href="/rayons/jouets/">Jouets</a></li><li><a href="/rayons/accessoires/">Accessoires</a></li><li><a href="/rayons/hygiene-et-soins/">Hygiène et soins</a></li><li class="shop-rayons-extra"><a href="/sur-demande/">Produits sur commande</a></li></ul></details><a href="/promotions/">Promotions</a><a class="cart-nav-link" href="/panier/">Panier <span class="cart-badge" data-cart-count hidden>0</span></a></nav><script src="/assets/shop-menu.js" defer></script></header>
+    <a class="shop-return-link" href="https://www.dynastiedorkhan.com/">← Retour au site de l’élevage</a><header class="shop-header"><a class="shop-brand" href="/"><img src="/medailles-gravees/assets/logo-dynastie-orkhan.png" alt="" width="76" height="76"><span><strong>Dynastie d’Orkhan</strong><small>La boutique</small></span></a><nav class="shop-menu" aria-label="Navigation de la boutique"><a href="/">Accueil</a><details class="shop-rayons"><summary>Rayons</summary><ul><li><a href="/rayons/alimentation/">Alimentation</a></li><li><a href="/rayons/sellerie/">Sellerie</a></li><li><a href="/rayons/identification/">Médailles</a></li><li><a href="/rayons/jouets/">Jouets</a></li><li><a href="/rayons/accessoires/">Accessoires</a></li><li><a href="/rayons/hygiene-et-soins/">Hygiène et soins</a></li><li class="shop-rayons-extra"><a href="/sur-demande/">Produits sur commande</a></li></ul></details><a href="/promotions/">Promotions</a><a class="cart-nav-link" href="/panier/">Panier <span class="cart-badge" data-cart-count hidden>0</span></a><a class="account-nav-link" href="https://compte.dynastiedorkhan.com/">Mon compte</a></nav><script src="/assets/shop-menu.js" defer></script></header>
     <section class="confirmation-card status-pending" data-confirmation-card aria-live="polite">
       <div class="confirmation-icon" data-confirmation-icon>…</div>
       <h1 data-confirmation-title>Vérification du paiement…</h1>
@@ -28,7 +28,9 @@
       <div class="confirmation-actions">
         <a class="primary" href="/">Retour à la boutique</a>
         <a class="secondary" href="/panier/">Voir le panier</a>
+        <a class="secondary" data-account-link href="https://compte.dynastiedorkhan.com/connexion" hidden>Activer mon espace</a>
       </div>
+      <p class="confirmation-note" data-account-note hidden>Votre espace client réunit vos commandes, vos factures et, si vous le souhaitez, le suivi alimentaire de votre chien. Il est facultatif : vous y accédez avec votre adresse e-mail, sans mot de passe.</p>
       <p class="confirmation-note">Aucune donnée personnelle n’est affichée sur cette page.</p>
     </section>
   </main>
@@ -80,6 +82,8 @@
             card.className = "confirmation-card";
             icon.textContent = "✓";
             title.textContent = "Merci, votre commande est enregistrée.";
+            document.querySelector("[data-account-link]").hidden = false;
+            document.querySelector("[data-account-note]").hidden = false;
             message.textContent = "Un email de confirmation vous sera envoyé : il contiendra le récapitulatif de votre commande et, en pièces jointes au format PDF, votre facture, les conditions générales de vente acceptées et le formulaire de rétractation. Pensez à vérifier vos courriers indésirables.";
             return;
           }
