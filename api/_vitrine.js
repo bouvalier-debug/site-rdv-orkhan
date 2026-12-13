@@ -821,6 +821,22 @@ function brandCardHtml(rubrique, card) {
   return `<a class="brand-card" href="${ALIMENTATION_PATH}${rubrique.key}/${card.slug}/"><span class="brand-card-photo">${photo}</span><span class="brand-card-name">${escapeHtml(card.name)}</span><span class="brand-card-count">${card.count} produit${card.count > 1 ? "s" : ""}</span></a>`;
 }
 
+// Accès commerciaux vers Orkhan Nutrition et la livraison locale (page du rayon et pages de marque). Le seuil de
+// livraison gratuite n'est pas écrit ici : assets/alimentation-acces.js le lit en direct dans le Manager.
+const NUTRITION_ANCHOR = "/rayons/alimentation/croquettes/#orkhan-nutrition";
+function accessCardsHtml(catalogue, { products = 0, brands = 0, compact = false } = {}) {
+  const local = catalogue.localDeliveryEnabled === true;
+  if (compact) {
+    return `<div class="access-compact"><a href="${NUTRITION_ANCHOR}"><strong>Orkhan Nutrition</strong><span>Accompagnement alimentaire personnalisé et gratuit</span></a>`
+      + (local ? `<a href="${LOCAL_DELIVERY_ANCHOR}"><strong>Livraison locale</strong><span>Vérifiez si votre commune est desservie</span></a>` : "") + "</div>";
+  }
+  const brandLabel = brands > 1 ? `${brands} marques` : `${brands} marque`;
+  return `<div class="access-cards"><a class="access-card" href="${ALIMENTATION_PATH}croquettes/"><strong>Toutes nos croquettes</strong><span>${products} produit${products > 1 ? "s" : ""} · ${brandLabel}</span><em>Découvrir toutes les croquettes</em></a>`
+    + `<a class="access-card" href="${NUTRITION_ANCHOR}"><strong>Orkhan Nutrition</strong><span>Votre accompagnement alimentaire personnalisé et gratuit.</span><em>Découvrir le service</em></a>`
+    + (local ? `<a class="access-card" href="${LOCAL_DELIVERY_ANCHOR}"><strong>Livraison locale</strong><span data-access-threshold>Livraison gratuite dans les communes desservies, selon le montant d’achat.</span><em>Vérifier ma commune</em></a>` : "")
+    + "</div>";
+}
+
 // Page du rayon Alimentation : deux entrées, Croquettes et Friandises, chacune avec ses cartes par marque et un accès à
 // tous les produits de la rubrique. Les autres sous-catégories (pâtées, compléments…) restent listées en dessous.
 function renderAlimentationRayon(catalogue, rayon) {
@@ -830,6 +846,7 @@ function renderAlimentationRayon(catalogue, rayon) {
     if (!items.length) return "";
     const cards = cardsFor(rubrique, fiches, catalogue.brandCards);
     return `<section class="rubrique-block" aria-labelledby="rubrique-${rubrique.key}"><div class="rubrique-heading"><h2 class="subcategory-title" id="rubrique-${rubrique.key}">${rubrique.label}</h2><a class="rubrique-all" href="${ALIMENTATION_PATH}${rubrique.key}/">${rubrique.all} (${items.length})</a></div>`
+      + (rubrique.key === "croquettes" ? accessCardsHtml(catalogue, { products: items.length, brands: cards.length }) + '<h3 class="access-brands-title">Acheter par marque</h3>' : "")
       + (cards.length ? `<div class="brand-grid">${cards.map((card) => brandCardHtml(rubrique, card)).join("")}</div>` : "") + "</section>";
   }).join("");
   const others = fiches.filter((fiche) => !RUBRIQUES[fiche.subcategory]);
@@ -841,7 +858,8 @@ function renderAlimentationRayon(catalogue, rayon) {
     description: "Rayon Alimentation de la boutique de l'Élevage de la Dynastie d'Orkhan : croquettes et friandises, à parcourir par marque.",
     canonical: ALIMENTATION_PATH,
     hero: heroHtml(rayon.label, "Croquettes · Friandises", true, '<a href="#rubrique-croquettes">Croquettes</a> · <a href="#rubrique-friandises">Friandises</a>', { eyebrow: "Rayon", shots: shotsOf(fiches) }),
-    body: `${rayonsNav(rayon.key)}${catalogue.available ? offerBanner(catalogue, fiches) : ""}<section class="rayon-listing" aria-label="Articles du rayon ${escapeHtml(rayon.label)}">${listing}</section>`
+    body: `${rayonsNav(rayon.key)}${catalogue.available ? offerBanner(catalogue, fiches) : ""}<section class="rayon-listing" aria-label="Articles du rayon ${escapeHtml(rayon.label)}">${listing}</section>`,
+    scripts: blocks.includes("data-access-threshold") ? '<script src="/assets/alimentation-acces.js" defer></script>' : ""
   });
 }
 
@@ -946,7 +964,7 @@ function renderAlimentation(catalogue, rubriqueKey, brandSlug) {
   else if (!items.length) listing = emptyRayon();
   else {
     const filters = rubrique.key === "croquettes" ? recipeFilters(items, { showBrand: !card }) : "";
-    listing = `${filters}${sortBar(items)}<div class="product-grid">${items.map((fiche, index) => ficheTile(fiche, index)).join("")}</div>${filters ? recipeEmpty(items, { showBrand: !card }) : ""}`;
+    listing = `${rubrique.key === "croquettes" && card ? accessCardsHtml(catalogue, { compact: true }) : ""}${filters}${sortBar(items)}<div class="product-grid">${items.map((fiche, index) => ficheTile(fiche, index)).join("")}</div>${filters ? recipeEmpty(items, { showBrand: !card }) : ""}`;
   }
   const service = rubrique.key === "croquettes" && !card ? nutritionShowcaseHtml() + croquettesServiceHtml(catalogue) : "";
   const scripts = (listing.includes("data-recipe-filters") ? '<script src="/assets/recipe-filters.js" defer></script>' : "") + (listing.includes("data-sort-bar") ? '<script src="/assets/product-sort.js" defer></script>' : "")

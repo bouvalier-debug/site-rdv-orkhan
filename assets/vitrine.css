@@ -805,3 +805,18 @@
 @media (max-width:900px){.nutri-main{grid-template-columns:minmax(0,1fr)}.nutri-steps{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.nutrition-showcase{margin:20px 0;border-radius:12px}.rayon-jump{text-align:left}.rayon-jump .btn-primary{width:100%}.nutri-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.nutri-benefits li{display:flex;align-items:center;gap:9px;min-height:0;padding:9px 10px;font-size:.82rem;line-height:1.25}.nutri-full{display:none}.nutri-short{display:inline}.nutri-benefits .nutri-icon{width:22px;height:22px}.nutri-actions .btn-gold,.nutri-actions .btn-ghost{flex:1 1 100%}}
 .croquettes-service h2{margin-bottom:18px}
+
+/* Accès commerciaux Alimentation : cartes du rayon et accès compacts des pages de marque */
+.access-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 26px}
+.access-card{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border:1px solid rgba(189,148,82,.55);border-radius:14px;background:linear-gradient(180deg,#fffdf9,#f8efe0);color:var(--wine,#731d32);text-decoration:none;box-shadow:0 2px 10px rgba(115,29,50,.07)}
+.access-card strong{font-size:1.08rem}
+.access-card span{color:#4a3a3f;font-size:.92rem;line-height:1.4;flex:1}
+.access-card em{font-style:normal;font-weight:800;font-size:.9rem;color:#731d32;border-top:1px solid rgba(189,148,82,.45);padding-top:8px}
+.access-card em::after{content:" →";color:#bd9452}
+.access-card:hover,.access-card:focus-visible{border-color:#bd9452;box-shadow:0 4px 16px rgba(115,29,50,.14)}
+.access-brands-title{margin:6px 0 14px;font-size:1.05rem;color:#731d32}
+.access-compact{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px}
+.access-compact a{flex:1 1 260px;display:flex;flex-direction:column;gap:2px;min-height:44px;padding:11px 16px;border:1px solid rgba(189,148,82,.55);border-radius:12px;background:#fffdf9;color:#731d32;text-decoration:none}
+.access-compact span{color:#4a3a3f;font-size:.88rem}
+.access-compact a:hover,.access-compact a:focus-visible{border-color:#bd9452;background:#f8efe0}
+@media(max-width:760px){.access-cards{grid-template-columns:minmax(0,1fr);gap:10px}.access-card{padding:14px 16px}}
