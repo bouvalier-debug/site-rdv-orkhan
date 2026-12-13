@@ -771,3 +771,8 @@
   .ld-scale{right:12px;bottom:10px}.ld-source,.ld-hint{display:none}
 }
 @media(prefers-reduced-motion:reduce){.ld-commune,.ld-filter,.ld-card,.ld-tooltip{transition:none!important}.ld-selection.is-pulse{animation:none}}
+/* Conditionnement d'un produit à variante unique : même pastille que les formats, non cliquable. */
+.tile-packaging{display:inline-flex;align-items:center;box-sizing:border-box;max-width:100%;min-height:30px;padding:4px 11px;border:1px solid var(--wine);border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--wine);color:var(--wine);font-size:.8rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.tile-packaging-row{position:relative;z-index:2;margin:0 0 8px}
+.fiche-info>.fiche-packaging{order:2;margin:0 0 12px}
+@media (max-width:560px){.tile-packaging{min-height:36px;padding:6px 12px}}

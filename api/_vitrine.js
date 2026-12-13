@@ -544,6 +544,17 @@ function formatsHtml(formats, selected) {
     + `<div class="tile-format-list" role="group" aria-label="${FORMAT_GROUP_LABELS[formats.noun]}">${buttons}</div></div>`;
 }
 
+// Conditionnement d'un produit à variante unique : même pastille que les formats d'un produit à choix, sans
+// compteur ni « 1 format disponible ». Libellé du format, sinon valeur de son axe.
+function singlePackagingHtml(fiche, className) {
+  if (fiche.variants.length !== 1) return "";
+  const [variant] = fiche.variants;
+  const label = (typeof variant.variantLabel === "string" && variant.variantLabel.trim())
+    || (Array.isArray(variant.variantOptions) && typeof variant.variantOptions[0]?.value === "string" && variant.variantOptions[0].value.trim())
+    || "";
+  return label ? `<p class="${className}"><span class="tile-packaging">${escapeHtml(label)}</span></p>` : "";
+}
+
 function quickButtonHtml(quick, hidden) {
   return `<button type="button" class="btn-add"${hidden ? " hidden" : ""} data-quick-add="${escapeHtml(quick.reference)}" data-quick-max="${quick.max}" data-quick-name="${escapeHtml(quick.name)}" aria-label="Ajouter au panier : ${escapeHtml(quick.name)}">Ajouter au panier</button>`;
 }
@@ -565,7 +576,7 @@ function ficheTile(fiche, order) {
   const sortData = order === null ? "" : ` data-order="${order}" data-name="${escapeHtml(fiche.name)}" data-price="${fiche.price}"${fiche.publishedAt ? ` data-published="${escapeHtml(fiche.publishedAt)}"` : ""}`;
   const brand = recipe && recipe.brand && !fiche.name.toLocaleLowerCase("fr").startsWith(recipe.brand.toLocaleLowerCase("fr")) ? `<p class="tile-brand">${escapeHtml(recipe.brand)}</p>` : "";
   return `<article class="product-tile"${filterData}${profileData}${sortData}><a class="product-tile-photo" href="${href}" tabindex="-1" aria-hidden="true">${photo ? photoHtml(photo, "") : `<span class="product-tile-placeholder">Photo à venir</span>`}${fiche.isNew ? '<span class="tile-badge">Nouveauté</span>' : ""}${tileBadgeHtml(fiche.offer)}${entries ? bonusBadgeHtml(selected.bonus, true) : bonusBadgeHtml(bonusOf(fiche.variants[0]), false)}${selected ? `<span class="tile-promo" data-tile-promo${promo ? "" : " hidden"}>${promo ? `−${promo.percent} %` : ""}</span>` : promoBadgeHtml(promo)}</a>`
-    + `<div class="product-tile-body">${colors ? swatchesHtml(colors, selected) : formats ? formatsHtml(formats, selected) : ""}${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
+    + `<div class="product-tile-body">${colors ? swatchesHtml(colors, selected) : formats ? formatsHtml(formats, selected) : singlePackagingHtml(fiche, "tile-packaging-row")}${brand}<h3><a href="${href}">${escapeHtml(fiche.name)}</a></h3>`
     + (fiche.showcase ? "" : `<p class="product-price"${selected ? " data-tile-price" : ""}>${selected ? tilePriceHtml(promo, selected.price, selected.priceFrom) : tilePriceHtml(promo, fiche.price, fiche.priceFrom)}</p>`)
     + (fiche.showcase ? "" : selected ? `<p class="unit-price" data-tile-unit${selected.unit ? "" : " hidden"}>${selected.unit ? escapeHtml(selected.unit) : ""}</p>` : fiche.variants.length === 1 && unitPriceText(fiche.variants[0]) ? `<p class="unit-price">${escapeHtml(unitPriceText(fiche.variants[0]))}</p>` : "")
     + (selected ? `<p class="tile-promo-until" data-tile-until${promo && promo.endsAt ? "" : " hidden"}>${promo && promo.endsAt ? promoUntilText(promo.endsAt) : ""}</p>` : promo && promo.endsAt ? `<p class="tile-promo-until">${promoUntilText(promo.endsAt)}</p>` : "")
@@ -1005,7 +1016,7 @@ function renderFiche(catalogue, slug) {
   const kickerParts = [rayon ? rayon.label : fiche.onRequest ? "Sur commande" : "", fiche.recipe.brand || ""].filter(Boolean);
   const kicker = kickerParts.length ? `<p class="fiche-kicker">${kickerParts.map(escapeHtml).join(" · ")}</p>` : "";
   const body = `<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a>${rayon ? ` › <a href="/rayons/${rayon.slug}/">${rayon.label}</a>` : fiche.onRequest ? ' › <a href="/sur-demande/">Produits sur commande</a>' : ""} › <span>${escapeHtml(fiche.name)}</span></nav>`
-    + `<article class="fiche" data-fiche><div class="fiche-media">${gallery}</div><div class="fiche-info">${kicker}<h1>${escapeHtml(fiche.name)}</h1>${choice}`
+    + `<article class="fiche" data-fiche><div class="fiche-media">${gallery}</div><div class="fiche-info">${kicker}<h1>${escapeHtml(fiche.name)}</h1>${fiche.showcase ? "" : singlePackagingHtml(fiche, "fiche-packaging")}${choice}`
     + (fiche.showcase ? "" : `<p class="product-price fiche-price" data-fiche-price>${current.promo ? promoPriceHtml(current.promo, current.rawPriceCents) : current.price}</p><p class="fiche-promo-note" data-fiche-promo-note${current.promo ? "" : " hidden"}>${current.promo ? promoNoteText(current.promo) : ""}</p>`)
     + (fiche.showcase || !variants.some((variant) => variant.unitPrice) ? "" : `<p class="unit-price fiche-unit-price" data-fiche-unit${current.unitPrice ? "" : " hidden"}>${current.unitPrice ? escapeHtml(current.unitPrice) : ""}</p>`)
     + (variants.some((variant) => variant.bonus) ? `<p class="fiche-bonus" data-fiche-bonus${current.bonus ? "" : " hidden"}><strong data-fiche-bonus-text>${current.bonus ? escapeHtml(current.bonus) : ""}</strong> <span>Quantité offerte dans ce conditionnement, au prix indiqué, dans la limite des stocks.</span></p>` : "")
