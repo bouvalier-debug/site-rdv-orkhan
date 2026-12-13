@@ -845,6 +845,50 @@ function renderAlimentationRayon(catalogue, rayon) {
   });
 }
 
+// Lot 3 : présentation commerciale d'Orkhan Nutrition dans le rayon Croquettes. Texte statique (aucun prix, aucun stock),
+// accès existants vers l'espace client. Service gratuit et facultatif : l'achat de croquettes reste possible sans compte.
+const ACCOUNT_URL = "https://compte.dynastiedorkhan.com";
+const NUTRITION_ICONS = {
+  fiche: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+  ration: '<path d="M4 11h16l-1.6 7.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z"/><path d="M8 11c0-2.4 1.6-4 4-4s4 1.6 4 4M12 4v3"/>',
+  budget: '<circle cx="12" cy="12" r="8.5"/><path d="M15.4 8.8a4 4 0 1 0 0 6.4M7.5 11h5M7.5 13.4h5"/>',
+  comparaison: '<path d="M12 4v16M6 20h12M12 7 5 9l-2.4 5a3.4 3.4 0 0 0 6.8 0L7 9m5-2 7 2 2.4 5a3.4 3.4 0 0 1-6.8 0L17 9"/>',
+  transition: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
+  suivi: '<path d="M4 19V5M4 19h16"/><path d="m7 15 3.5-4 3 2.5L19 7"/>',
+  renouvellement: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2 2 4-4"/>',
+  actualisation: '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12A7.5 7.5 0 0 1 17.5 6.9"/><path d="M17.5 3v4h-4M6.5 21v-4h4"/>',
+  espace: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6"/>'
+};
+const NUTRITION_BENEFITS = [
+  ["fiche", "Fiche alimentaire personnalisée"],
+  ["ration", "Ration quotidienne et répartition des repas"],
+  ["budget", "Budget journalier, mensuel et annuel"],
+  ["comparaison", "Comparaison des aliments"],
+  ["transition", "Plan de transition alimentaire"],
+  ["suivi", "Suivi du poids et du stock de croquettes"],
+  ["renouvellement", "Prévision du prochain renouvellement"],
+  ["actualisation", "Actualisation gratuite de la fiche alimentaire"],
+  ["espace", "Espace client personnel accessible à tout moment"]
+];
+const NUTRITION_STEPS = [
+  ["Présentez-nous votre chien", "Renseignez son profil depuis votre espace personnel."],
+  ["Demandez votre fiche alimentaire", "Nous préparons une fiche adaptée à ses besoins et à votre budget."],
+  ["Profitez d’un suivi personnalisé", "Retrouvez votre fiche, vos informations alimentaires et vos outils de suivi dans votre espace client."]
+];
+function nutritionShowcaseHtml() {
+  const icon = (key) => `<svg class="nutri-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${NUTRITION_ICONS[key]}</svg>`;
+  const benefits = NUTRITION_BENEFITS.map(([key, label]) => `<li>${icon(key)}<span>${escapeHtml(label)}</span></li>`).join("");
+  const steps = NUTRITION_STEPS.map(([title, text], index) => `<li><span class="nutri-step-num" aria-hidden="true">${index + 1}</span><div><strong>${escapeHtml(title)}</strong><span>${escapeHtml(text)}</span></div></li>`).join("");
+  return `<section class="nutrition-showcase" id="orkhan-nutrition" aria-labelledby="nutrition-title"><div class="nutri-main"><div class="nutri-copy"><p class="nutri-kicker">Orkhan Nutrition</p><h2 id="nutrition-title">Bien plus qu’un sac de croquettes.</h2>`
+    + `<p class="nutri-lede">Parce que chaque chien est différent, nous vous proposons un accompagnement alimentaire personnalisé et gratuit.</p>`
+    + `<p>Nous vous aidons à choisir son alimentation, à déterminer sa ration quotidienne et à maîtriser votre budget, tout en tenant compte de ses besoins.</p>`
+    + `<p class="nutri-signature">Ses croquettes. Ses besoins. Votre budget.</p>`
+    + `<p class="nutri-actions"><a class="btn-gold" href="${ACCOUNT_URL}/nutrition">Demander ma fiche alimentaire</a><a class="btn-ghost" href="${ACCOUNT_URL}/">Accéder à mon espace personnel</a></p>`
+    + `<p class="nutri-reassure">Service gratuit et facultatif, sans abonnement et sans engagement. L’achat de croquettes reste possible sans compte.</p></div>`
+    + `<ul class="nutri-benefits" aria-label="Les avantages d’Orkhan Nutrition">${benefits}</ul></div>`
+    + `<div class="nutri-how"><h3>Comment ça marche ?</h3><ol class="nutri-steps">${steps}</ol></div></section>`;
+}
+
 // Chantier 5 : présentation permanente du service Croquettes (décision 01) et, si le service est ouvert dans Orkhan
 // Manager, vérification de commune et calendrier des quatre prochaines semaines (assets/livraison-locale.js, données
 // lues en direct : aucun seuil, frais, commune ni date n'est écrit dans cette page mise en cache). Aucun fournisseur,
@@ -876,7 +920,7 @@ function croquettesServiceHtml(catalogue) {
       + `<h3>Prochaines tournées</h3><div class="local-delivery-calendar" data-local-delivery-calendar aria-live="polite"><p>Chargement du calendrier…</p></div>`
       + `<p class="local-delivery-note">Les dates tiennent compte des heures limites de commande, des fermetures et des places disponibles. La date de livraison de votre commande est confirmée au panier, selon la disponibilité de tous vos articles.</p></section>`
     : "";
-  return `<section class="croquettes-service" aria-labelledby="croquettes-service-title"><p class="kicker">Le service Croquettes</p><h2 id="croquettes-service-title">Bien plus qu’un sac de croquettes.</h2><p class="croquettes-service-signature">Ses croquettes. Ses besoins. Votre budget.</p><ul class="croquettes-service-points">${list}</ul>`
+  return `<section class="croquettes-service" aria-labelledby="croquettes-service-title"><p class="kicker">Le service Croquettes</p><h2 id="croquettes-service-title">Prix, retrait, livraison : un service simple.</h2><ul class="croquettes-service-points">${list}</ul>`
     + `<p class="croquettes-service-contact">Une question ? Contactez-moi au <a href="tel:+33327990364">03 27 99 03 64</a> ou via <a href="https://www.dynastiedorkhan.com/contact/">le formulaire de contact</a>. <a href="/conditions-generales-de-vente/">Conditions générales de vente</a>.</p></section>${delivery}`;
 }
 
@@ -903,7 +947,7 @@ function renderAlimentation(catalogue, rubriqueKey, brandSlug) {
     const filters = rubrique.key === "croquettes" ? recipeFilters(items, { showBrand: !card }) : "";
     listing = `${filters}${sortBar(items)}<div class="product-grid">${items.map((fiche, index) => ficheTile(fiche, index)).join("")}</div>${filters ? recipeEmpty(items, { showBrand: !card }) : ""}`;
   }
-  const service = rubrique.key === "croquettes" && !card ? croquettesServiceHtml(catalogue) : "";
+  const service = rubrique.key === "croquettes" && !card ? nutritionShowcaseHtml() + croquettesServiceHtml(catalogue) : "";
   const scripts = (listing.includes("data-recipe-filters") ? '<script src="/assets/recipe-filters.js" defer></script>' : "") + (listing.includes("data-sort-bar") ? '<script src="/assets/product-sort.js" defer></script>' : "")
     + (service.includes("data-local-delivery") ? '<script src="/assets/livraison-locale.js" defer></script>' : "");
   return page({

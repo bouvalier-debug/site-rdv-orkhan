@@ -776,3 +776,28 @@
 .tile-packaging-row{position:relative;z-index:2;margin:0 0 8px}
 .fiche-info>.fiche-packaging{order:2;margin:0 0 12px}
 @media (max-width:560px){.tile-packaging{min-height:36px;padding:6px 12px}}
+/* Lot 3 : Orkhan Nutrition dans le rayon Croquettes (bordeaux, doré, crème). */
+.nutrition-showcase{position:relative;isolation:isolate;margin:28px 0;overflow:hidden;border-radius:14px;border:1px solid var(--gold);background:radial-gradient(640px 320px at 96% -10%,rgba(189,148,82,.34),transparent 62%),linear-gradient(135deg,#5e1629 0%,#731d32 55%,#4e1222 100%);color:var(--paper,#fffdf9);box-shadow:0 18px 44px rgba(78,18,34,.22)}
+.nutri-main{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5.6fr);gap:clamp(20px,3vw,40px);align-items:center;padding:clamp(24px,3vw,38px) clamp(24px,3.4vw,44px)}
+.nutri-kicker{display:flex;align-items:center;gap:12px;margin:0 0 10px;color:var(--gold-soft,#e3c58a);font-size:.76rem;font-weight:800;letter-spacing:.26em;text-transform:uppercase}
+.nutri-kicker::before{content:"";width:34px;height:1px;background:var(--gold)}
+.nutrition-showcase h2{margin:0 0 12px;color:#fff;font-family:Lora,Georgia,serif;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.14}
+.nutri-copy p{margin:0 0 10px;color:rgba(255,253,249,.9);line-height:1.6}
+.nutri-copy .nutri-lede{font-size:1.06rem;color:#fff}
+.nutri-signature{color:var(--gold-soft,#e3c58a)!important;font-family:Lora,Georgia,serif;font-size:1.12rem;font-style:italic}
+.nutri-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 10px!important}
+.nutri-actions .btn-gold,.nutri-actions .btn-ghost{min-height:46px;padding:10px 18px;font-size:.92rem;text-align:center}
+.nutri-copy .nutri-reassure{margin:0;font-size:.86rem;color:rgba(255,253,249,.78)}
+.nutri-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.nutri-benefits li{display:grid;justify-items:start;align-content:start;gap:8px;min-height:104px;padding:14px;border:1px solid rgba(227,197,138,.38);border-radius:10px;background:rgba(255,253,249,.08);color:#fff;font-size:.9rem;font-weight:600;line-height:1.35}
+.nutri-icon{color:var(--gold-soft,#e3c58a);flex:none}
+.nutri-how{padding:clamp(18px,2.2vw,26px) clamp(24px,3.4vw,44px);background:var(--cream,#f8f2e8);color:var(--ink,#261d1f);border-top:3px solid var(--gold)}
+.nutri-how h3{margin:0 0 12px;color:var(--wine);font-size:1.15rem}
+.nutri-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.nutri-steps li{display:flex;align-items:flex-start;gap:12px}
+.nutri-step-num{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--wine);color:#fff;font-weight:800}
+.nutri-steps strong{display:block;color:var(--wine);margin-bottom:2px}
+.nutri-steps span:not(.nutri-step-num){display:block;color:var(--muted,#6b5e60);font-size:.9rem;line-height:1.5}
+@media (max-width:900px){.nutri-main{grid-template-columns:minmax(0,1fr)}.nutri-steps{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.nutrition-showcase{margin:20px 0;border-radius:12px}.nutri-benefits{grid-template-columns:minmax(0,1fr);gap:7px}.nutri-benefits li{display:flex;align-items:center;gap:12px;min-height:0;padding:9px 12px;font-size:.88rem}.nutri-actions .btn-gold,.nutri-actions .btn-ghost{flex:1 1 100%}}
+.croquettes-service h2{margin-bottom:18px}
