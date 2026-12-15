@@ -29,7 +29,7 @@ main>h2{margin:46px 0 14px;font-size:clamp(1.6rem,2.6vw,2.1rem)}
 .category-section{margin:38px 0}
 .category-section>h3{padding-bottom:9px;border-bottom:1px solid var(--hair);font-size:1.35rem}
 .colour-showcase{gap:18px;padding:10px 18px;border:0;border-radius:12px;background:var(--plate)}
-.colour-showcase img{width:96px;height:96px;flex-basis:96px;mix-blend-mode:multiply}
+.colour-showcase img{width:96px;height:96px;flex-basis:96px}
 .colour-showcase strong{font-family:"Lora",Georgia,serif;font-size:1.05rem;font-weight:600}
 
 /* Galerie des modèles : tuiles produit des rayons (photo sur écrin, nom en Lora, prix, bouton) */
@@ -69,7 +69,6 @@ form input:focus-visible,form select:focus-visible,form textarea:focus-visible{o
 .size-guide>.size-cards{margin-bottom:16px}
 .size-intro{font-size:.88rem}
 .size-card{min-height:0;padding:14px 12px 16px;border:0;border-radius:10px;background:var(--plate)}
-.size-card img{mix-blend-mode:multiply}
 .size-card h3{color:var(--ink);font-family:"Lora",Georgia,serif;font-weight:600}
 .size-spec{color:var(--wine)}
 
