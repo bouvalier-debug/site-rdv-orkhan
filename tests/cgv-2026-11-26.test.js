@@ -13,10 +13,10 @@ const current = require("../legal/cgv-2026-11-26.json");
 const previous = require("../legal/cgv-2026-10-21-3.json");
 const text = (doc) => JSON.stringify(doc.blocks);
 
-test("cgv-2026-11-26 archivée sans changement (la version en vigueur est cgv-2026-12-01) ; cgv-2026-10-21-3 aussi", () => {
+test("cgv-2026-11-26 archivée sans changement (la version en vigueur est cgv-2026-12-16) ; cgv-2026-10-21-3 aussi", () => {
   assert.equal(current.version, "cgv-2026-11-26");
-  assert.equal(SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-01");
-  assert.equal(cart.SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-01");
+  assert.equal(SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-16");
+  assert.equal(cart.SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-16");
   assert.match(current.blocks[1].text, /^\*\*Version cgv-2026-11-26 — validée le 26\/11\/2026, applicable aux commandes passées à compter de sa mise en ligne\*\*$/);
   assert.equal(previous.version, "cgv-2026-10-21-3");
   assert.match(text(previous), /Tarif Famille Dynastie/, "l'ancienne version n'est pas modifiée");

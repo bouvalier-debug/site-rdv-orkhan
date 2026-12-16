@@ -4,20 +4,16 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { SHOP_LEGAL_CURRENT_VERSION } = require("../api/_checkout");
-const cart = require("../assets/cart");
 
 const root = path.join(__dirname, "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 const current = require("../legal/cgv-2026-12-01.json");
 const previous = require("../legal/cgv-2026-11-26.json");
 
-test("version en vigueur cgv-2026-12-01, identique côté panier et serveur ; cgv-2026-11-26 archivée", () => {
+test("cgv-2026-12-01 archivée (version en vigueur : cgv-2026-12-16) ; cgv-2026-11-26 aussi", () => {
   assert.equal(current.version, "cgv-2026-12-01");
-  assert.equal(SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-01");
-  assert.equal(cart.SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-01");
   assert.match(current.blocks[1].text, /^\*\*Version cgv-2026-12-01 — validée le 01\/12\/2026, applicable aux commandes passées à compter de sa mise en ligne\*\*$/);
-  assert.match(read("conditions-generales-de-vente/index.html"), /Version du 1 décembre 2026/);
+  assert.match(read("conditions-generales-de-vente/cgv-2026-12-01/index.html"), /Version cgv-2026-12-01 — validée le 01\/12\/2026/);
   assert.match(read("conditions-generales-de-vente/cgv-2026-11-26/index.html"), /Version cgv-2026-11-26 — validée le 26\/11\/2026/);
   assert.doesNotMatch(read("conditions-generales-de-vente/cgv-2026-11-26/index.html"), /Livraison locale/);
 });

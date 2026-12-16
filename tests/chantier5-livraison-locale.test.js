@@ -52,7 +52,7 @@ test("devis : le mode livraison locale n'est proposé que si le Manager l'indiqu
 test("interrupteur coupé : la livraison locale est refusée même en contournant l'interface", async () => {
   const result = await quote([{ productId: "croq-12kg", quantity: 1 }], { mode: "local-delivery", inseeCode: "59409" }, { enabled: false, status: "DISABLED" });
   assert.equal(result.error, "local_delivery_unavailable");
-  const checkout = await executeCheckout({ checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], shipping: { mode: "local-delivery", inseeCode: "59409", date: "2026-12-12" }, customer: CUSTOMER, legalAcceptance: { version: "cgv-2026-12-01", accepted: true } },
+  const checkout = await executeCheckout({ checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], shipping: { mode: "local-delivery", inseeCode: "59409", date: "2026-12-12" }, customer: CUSTOMER, legalAcceptance: { version: "cgv-2026-12-16", accepted: true } },
     { ...source(), manager: manager({ enabled: false, status: "DISABLED" }), payment: {}, origin: "https://boutique.test" });
   assert.equal(checkout.error, "local_delivery_unavailable");
 });
@@ -79,7 +79,7 @@ test("panier incompatible : aucune date ni total, explication renvoyée, aucun a
 
 test("paiement : montant changé depuis le devis = nouvelle confirmation, aucune commande créée", async () => {
   const calls = [];
-  const input = { checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], shipping: { mode: "local-delivery", inseeCode: "59409", date: "2026-12-12" }, customer: CUSTOMER, legalAcceptance: { version: "cgv-2026-12-01", accepted: true } };
+  const input = { checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], shipping: { mode: "local-delivery", inseeCode: "59409", date: "2026-12-12" }, customer: CUSTOMER, legalAcceptance: { version: "cgv-2026-12-16", accepted: true } };
   const changed = await executeCheckout({ ...input, expectedTotalCents: 4500 }, { ...source(), manager: manager(localAnswer({ baseCents: 4500, feeCents: 490, missingCents: 400 }), calls), payment: {}, origin: "https://boutique.test" });
   assert.equal(changed.error, "price_changed");
   const otherDate = await executeCheckout({ ...input, shipping: { ...input.shipping, date: "2026-12-05" } }, { ...source(), manager: manager(localAnswer({ status: "NO_DATE", date: null }), calls), payment: {}, origin: "https://boutique.test" });
@@ -90,7 +90,7 @@ test("paiement : montant changé depuis le devis = nouvelle confirmation, aucune
 test("paiement : commande transmise au Manager avec commune, date et frais ; refus du Manager traduits", async () => {
   const calls = [];
   const payment = { provider: "STRIPE", async createCheckout(payload) { calls.push(["stripe", payload]); return { providerRef: "cs_test_1", checkoutUrl: "https://checkout.stripe.test/x" }; } };
-  const input = { checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], shipping: { mode: "local-delivery", inseeCode: "59409", date: "2026-12-12" }, customer: CUSTOMER, legalAcceptance: { version: "cgv-2026-12-01", accepted: true }, expectedTotalCents: 4990 };
+  const input = { checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], shipping: { mode: "local-delivery", inseeCode: "59409", date: "2026-12-12" }, customer: CUSTOMER, legalAcceptance: { version: "cgv-2026-12-16", accepted: true }, expectedTotalCents: 4990 };
   const result = await executeCheckout(input, { ...source(), manager: manager(localAnswer({ baseCents: 4500, feeCents: 490, missingCents: 400 }), calls), payment, origin: "https://boutique.test", env: { ORKHAN_SHOP_ORDERS_SECRET: "secret-boutique-test" } });
   assert.equal(result.ok, true);
   const order = calls.find((call) => call[0] === "create")[1];

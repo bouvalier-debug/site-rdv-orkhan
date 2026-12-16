@@ -108,7 +108,7 @@ function renderBudget(catalogue) {
       + `<p data-budget-out="missing"></p><p class="budget-order" data-budget-out="order"></p></div>`
       + `<p class="budget-note">Le délai et la marge sont choisis par vous : ce n’est pas un délai de livraison garanti par la boutique.</p></fieldset></form>`
       + `<div class="budget-notes"><p>Estimations pratiques, établies pour une ration quotidienne constante : elles ne remplacent pas un conseil alimentaire. Chez le chiot, la ration évolue avec la croissance : actualisez-la régulièrement.</p>`
-      + only("boutique", `<p>Prix publics enregistrés dans la boutique, hors éventuels frais de livraison et hors offres promotionnelles. Familles Dynastie : l’Avantage Famille${familyRate ? ` (${familyRate})` : ""} s’applique à tout le panier après vérification de votre numéro de puce ou de votre Code Famille ; le montant exact est calculé dans le panier.</p>`)
+      + only("boutique", `<p>Prix publics enregistrés dans la boutique, hors éventuels frais de livraison et hors offres promotionnelles. Familles Dynastie : l’Avantage Famille${familyRate ? ` (${familyRate})` : ""} s’applique après vérification de votre numéro de puce ou de votre Code Famille. Lors des opérations promotionnelles non cumulables, le tarif le plus avantageux est automatiquement appliqué. Le montant exact est calculé dans le panier.</p>`)
       + `</div></section>`
       + `<script type="application/json" id="budget-data">${JSON.stringify(recipes).replace(/</g, "\\u003c")}</script>`;
   return page({

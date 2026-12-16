@@ -101,7 +101,7 @@ test("accueil : engagements, sept rayons et au plus douze nouveautés triées, p
   assert.doesNotMatch(home, /Tarif Famille|tarif réduit/);
   const withRate = vitrine.renderAccueil({ ...catalogue, commercial: { familyDiscountBasisPoints: 500, offers: [] } });
   assert.match(withRate, /5 % de remise toute l’année pour nos familles adoptantes/);
-  assert.match(withRate, /Bénéficiez de 5 % de remise sur vos achats, cumulable avec les offres promotionnelles en cours./);
+  assert.match(withRate, /Lors des opérations promotionnelles non cumulables, le tarif le plus avantageux est automatiquement appliqué./);
   assert.match(home, /class="home-promise-badge" aria-hidden="true"/);
   assert.match(home, /Retrait gratuit à l’élevage<\/strong> pour les articles de la boutique/);
   assert.match(home, /Paiement sécurisé<\/strong> en ligne/);

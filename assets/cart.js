@@ -15,7 +15,7 @@
   const STORAGE_KEY = "orkhan-shop-cart-v1";
   const LEGACY_CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v1";
   const CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v2";
-  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-01"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
+  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-16"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
   const STORAGE_VERSION = 1;
   const MAX_QUANTITY = 20;
   const EMPTY_SHIPPING_MESSAGE = "Les modes de livraison disponibles s’afficheront selon le contenu de votre panier.";
@@ -92,7 +92,7 @@
   // lignes de commande).
   const FAMILY_CHIP_STORAGE_KEY = "orkhan-shop-family-chip-v1";
   const FAMILY_CHIP_MAX_AGE_DAYS = 30;
-  const FAMILY_IDLE_MESSAGE = "Indiquez le numéro de puce d’un chien issu de l’élevage, ou le code Famille remis lors de votre réservation : l’Avantage Famille s’applique à tout le panier, offres en cours comprises.";
+  const FAMILY_IDLE_MESSAGE = "Indiquez le numéro de puce d’un chien issu de l’élevage, ou le code Famille remis lors de votre réservation : l’Avantage Famille s’applique à votre panier.";
 
   // Étape 2 : taux de l'avantage Famille (points de base, transmis par le devis du serveur) : « 5 % ».
   function familyRateText(basisPoints) {
@@ -1051,7 +1051,7 @@
       else if (chip && result?.error === "invalid_family_code") { text = "Code Famille invalide : vérifiez sa saisie (DYN-XXXX-XXXX), ou retirez-le."; kind = "error"; }
       else if (chip && result?.error === "family_proof_conflict") { text = "Utilisez soit le code Famille, soit le numéro de puce, pas les deux."; kind = "error"; }
       else if (chip && result?.error === "family_verification_unavailable") { text = "Vérification momentanément indisponible. Réessayez, ou retirez le numéro pour commander sans l’Avantage Famille."; kind = "error"; }
-      else if (chip && result?.quote?.benefits?.dynastieFamily === true) { text = `Famille Dynastie reconnue : Avantage Famille${rate ? ` de ${rate}` : ""} appliqué à tout le panier.`; kind = "ok"; }
+      else if (chip && result?.quote?.benefits?.dynastieFamily === true) { text = `Famille Dynastie reconnue : Avantage Famille${rate ? ` de ${rate}` : ""} appliqué à votre panier.`; kind = "ok"; }
       else if (chip && result?.quote) { text = familyProofPayload(chip).familyCode ? "Code Famille non reconnu ou expiré : aucune remise Famille n’est appliquée." : "Puce non reconnue : aucune remise Famille n’est appliquée."; kind = "warn"; }
       familyStatus.textContent = text;
       familyStatus.dataset.kind = kind;

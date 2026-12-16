@@ -26,7 +26,7 @@ function manager(calls = []) {
 }
 const payment = { provider: "STRIPE", async createCheckout() { return { providerRef: "cs_test", checkoutUrl: "https://checkout.stripe.test/x" }; } };
 const deps = (calls) => ({ listCatalogue: async () => ({ available: true, products: [CROQ] }), manager: manager(calls), payment, origin: "https://boutique.test", env: { ORKHAN_SHOP_ORDERS_SECRET: "secret-boutique-test" } });
-const base = { checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], legalAcceptance: { version: "cgv-2026-12-01", accepted: true } };
+const base = { checkoutAttemptId: ATTEMPT, items: [{ productId: "croq-12kg", quantity: 1 }], legalAcceptance: { version: "cgv-2026-12-16", accepted: true } };
 const local = { mode: "local-delivery", inseeCode: "59409", date: "2026-12-12" };
 
 test("formulaire : « Coordonnées et facturation », adresse de facturation affichée en toutes circonstances", () => {

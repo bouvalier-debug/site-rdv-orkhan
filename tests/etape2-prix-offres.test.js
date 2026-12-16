@@ -150,7 +150,7 @@ test("Stripe : une ligne « Articles » au montant net, la livraison à part, sa
     checkoutAttemptId: "123e4567-e89b-42d3-a456-426614174000", items: [line("sp-b0", 3), line("sp-t2", 3), line("animoco")], shipping: PICKUP,
     familyChipNumber: "250269812345678",
     customer: { firstName: "Test", lastName: "Offres", email: "offres@example.test", phone: "0600000000", country: "FR" },
-    legalAcceptance: { version: "cgv-2026-12-01", accepted: true }
+    legalAcceptance: { version: "cgv-2026-12-16", accepted: true }
   }, {
     env: { ORKHAN_SHOP_ORDERS_SECRET: "secret-test" }, origin: "https://boutique.test", now: () => new Date(NOW),
     listCatalogue: async () => catalogue(), verifyFamilyChip: async () => ({ status: "ok", recognized: true }),
@@ -181,7 +181,7 @@ test("Stripe avec livraison : Articles (net) + Livraison (non remisée) = total 
     checkoutAttemptId: "123e4567-e89b-42d3-a456-426614174001", items: [{ productId: "animoco", quantity: 2 }], shipping: { mode: "animoco-light-fr" },
     familyChipNumber: "250269812345678",
     customer: { firstName: "T", lastName: "L", email: "l@example.test", phone: "0600000000", address: "1 rue", addressExtra: "", postalCode: "59000", city: "Lille", country: "FR" },
-    legalAcceptance: { version: "cgv-2026-12-01", accepted: true }
+    legalAcceptance: { version: "cgv-2026-12-16", accepted: true }
   }, {
     origin: "https://boutique.test", verifyFamilyChip: async () => ({ status: "ok", recognized: true }),
     manager: { ...fakePricingManager(), async createOrder(payload) { created.push(payload); return { reference: "BOUT-TEST" }; }, async attachPaymentReference() { return {}; } },
@@ -247,7 +247,7 @@ test("affichages : encart de la fiche produit (offre, lot, économie, panachage,
   assert.match(encart, /Offre valable jusqu’au 31 janvier 2027 inclus, dans la limite des stocks disponibles\./);
   assert.match(encart, /La remise s’applique automatiquement dans le panier\./);
   assert.match(html, /data-fiche-price>3,95 €/);
-  assert.match(html, /<strong>Avantage Famille<\/strong> : 5 % de remise sur tout le panier/);
+  assert.match(html, /<strong>Avantage Famille<\/strong> : les familles adoptantes bénéficient de 5 % de remise toute l’année\. Lors des opérations promotionnelles non cumulables, le tarif le plus avantageux est automatiquement appliqué\./);
   assert.doesNotMatch(html, /Prix Famille|Tarif Famille/);
   // Prix de lot non affiché quand les références de l'offre n'ont pas toutes le même prix.
   assert.doesNotMatch(offersView.ficheOfferHtml({ ...MANAGER_OFFERS[0], lotPriceCents: null }, false), /les 3|économie/);
@@ -292,7 +292,7 @@ test("bandeau Avantage Famille de l'accueil : textes demandés, taux dynamique",
   const html = vitrine.renderAccueil(catalogue());
   const famille = html.match(/<section class="famille"[\s\S]*?<\/section>/)[0];
   assert.match(famille, /<h2 id="famille-title">5 % de remise toute l’année pour nos familles adoptantes<\/h2>/);
-  assert.match(famille, /<p>Bénéficiez de 5 % de remise sur vos achats, cumulable avec les offres promotionnelles en cours\.<\/p>/);
+  assert.match(famille, /<p>Lors des opérations promotionnelles non cumulables, le tarif le plus avantageux est automatiquement appliqué\.<\/p>/);
   assert.match(famille, /Activez votre avantage dans le panier avec le numéro de puce de votre chien ou votre Code Famille, avant le paiement\./);
   assert.match(famille, /class="home-promise-badge"/, "pictogramme conservé");
   assert.match(vitrine.renderAccueil({ ...catalogue(), commercial: { familyDiscountBasisPoints: 450, offers: [] } }), /4,5 % de remise toute l’année/);

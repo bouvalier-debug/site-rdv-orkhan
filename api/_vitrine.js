@@ -656,7 +656,7 @@ function rayonShotsHtml(shots, label) {
 // texte reste exact sans pourcentage.
 function familleHtml(rate) {
   const title = rate ? `${rate} de remise toute l’année pour nos familles adoptantes` : "Une remise toute l’année pour nos familles adoptantes";
-  const text = `Bénéficiez ${rate ? `de ${rate} de remise` : "d’une remise"} sur vos achats, cumulable avec les offres promotionnelles en cours.`;
+  const text = "Lors des opérations promotionnelles non cumulables, le tarif le plus avantageux est automatiquement appliqué.";
   return FAMILLE_BADGE + `<div class="famille-copy"><p class="kicker">Réservé aux familles de l’élevage</p><h2 id="famille-title">${title}</h2><p>${text}</p><p class="famille-note">Activez votre avantage dans le panier avec le numéro de puce de votre chien ou votre Code Famille, avant le paiement.</p></div></section>`;
 }
 const FAMILLE_BADGE = '<section class="famille" aria-labelledby="famille-title" data-tilt><span class="home-promise-badge" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M9 7h35l16 25-16 25H9a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5Z"/><circle cx="13" cy="32" r="3"/><text x="34" y="42" text-anchor="middle">%</text></svg></span>';
@@ -1086,7 +1086,7 @@ function renderFiche(catalogue, slug) {
     + ficheOffers
     + `<p class="availability availability-${current.state}" data-fiche-availability>${current.availability}</p>${purchase}`
     + (croquettes ? rationLinkHtml(current) : "")
-    + (fiche.showcase ? "" : `<p class="fiche-family-note"><strong>Avantage Famille</strong> : ${familyRateOf(catalogue) ? `${familyRateOf(catalogue)} de remise` : "une remise"} sur tout le panier, cumulable avec les offres en cours, après vérification de votre numéro de puce ou de votre Code Famille dans le panier.</p>`)
+    + (fiche.showcase ? "" : `<p class="fiche-family-note"><strong>Avantage Famille</strong> : les familles adoptantes bénéficient ${familyRateOf(catalogue) ? `de ${familyRateOf(catalogue)} de remise` : "d’une remise"} toute l’année. Lors des opérations promotionnelles non cumulables, le tarif le plus avantageux est automatiquement appliqué. Vérification dans le panier avec votre numéro de puce ou votre Code Famille.</p>`)
     + `<p class="fiche-ref">Référence : <span data-fiche-ref>${escapeHtml(current.reference)}</span></p></div></article>`
     + (fiche.description ? `<section class="fiche-description"><h2>Description</h2>${descriptionHtml(fiche.description)}</section>` : "")
     + `<script type="application/json" id="fiche-variants">${JSON.stringify(variants).replace(/</g, "\\u003c")}</script>`
