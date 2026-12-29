@@ -2,11 +2,12 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-// Étape 2 : CGV en vigueur cgv-2026-12-16 (promotions cumulables ou non avec l'Avantage Famille ; reprend cgv-2026-11-26 : prix public unique, Avantage Famille global, offres « X achetés + Y offerts »,
+// Lot 6 : CGV en vigueur cgv-2026-12-29 (article 7.3 : médailles Red Dingo livrées en France sous 15 jours ouvrés maximum).
+// Étape 2 : cgv-2026-12-16 (promotions cumulables ou non avec l'Avantage Famille ; reprend cgv-2026-11-26 : prix public unique, Avantage Famille global, offres « X achetés + Y offerts »,
 // remboursements des commandes remisées). Les versions précédentes, dont cgv-2026-12-01, sont publiées comme archives,
 // à l'identique de leur source.
-const document = require("../legal/cgv-2026-12-16.json");
-const ARCHIVES = ["cgv-2026-10-05", "cgv-2026-10-07", "cgv-2026-10-21", "cgv-2026-10-21-2", "cgv-2026-10-21-3", "cgv-2026-11-26", "cgv-2026-12-01"];
+const document = require("../legal/cgv-2026-12-29.json");
+const ARCHIVES = ["cgv-2026-10-05", "cgv-2026-10-07", "cgv-2026-10-21", "cgv-2026-10-21-2", "cgv-2026-10-21-3", "cgv-2026-11-26", "cgv-2026-12-01", "cgv-2026-12-16"];
 
 function inline(value) {
   const escaped = String(value).replace(/[&<>]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[character]);

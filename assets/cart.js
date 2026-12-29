@@ -15,7 +15,7 @@
   const STORAGE_KEY = "orkhan-shop-cart-v1";
   const LEGACY_CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v1";
   const CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v2";
-  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-16"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
+  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-29"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
   const STORAGE_VERSION = 1;
   const MAX_QUANTITY = 20;
   const EMPTY_SHIPPING_MESSAGE = "Les modes de livraison disponibles s’afficheront selon le contenu de votre panier.";
@@ -547,11 +547,11 @@
   }
 
   // Phase 4 : une commande Red Dingo ne contient que des médailles Red Dingo, livrées par le fabricant (CGV 7.3).
-  // Médailles gravées : l'estimation détaillée ne vaut que pour la France (annoncée comme telle tant que le pays est inconnu).
+  // Médailles gravées : le délai de 15 jours ouvrés (CGV 7.3) ne vaut que pour la France, et le dit tant que le pays est inconnu.
   function redDingoDelayLine(country) {
     if (country && country !== "FR") return "Médailles gravées : transmission à Red Dingo sous 24 h ouvrées, puis fabrication et expédition par Red Dingo sous 7 à 10 jours ouvrés (indicatif). Livraison comprise.";
-    const scope = country ? "livraison gratuite en France" : "pour la France, livraison gratuite";
-    return `Médailles gravées : ${scope} par courrier sans suivi postal. Prévoyez 1 à 3 jours ouvrés de préparation, puis 5 à 10 jours ouvrables d’acheminement. Délais indicatifs.`;
+    const scope = country ? "" : "pour la France, ";
+    return `Médailles gravées Red Dingo : ${scope}livraison gratuite sous 15 jours ouvrés à compter de la validation du paiement, par courrier postal sans suivi.`;
   }
 
   function deliveryDelayLines({ hasRedDingo, hasOther, mode, localDate, country }) {
