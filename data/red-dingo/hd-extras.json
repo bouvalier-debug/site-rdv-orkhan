@@ -1,0 +1,12 @@
+{
+  "note": "Images complémentaires contrôlées à l'œil, rattachées au fichier de la boutique dont elles montrent exactement le modèle et la taille. Noms : fichiers originaux de la photothèque professionnelle Red Dingo.",
+  "gravures": {
+    "rd/01-blank-medium.webp": "Engraved-tag-Bella-medium.png",
+    "rd/02-fh-zz-me-blank.webp": "Engraved-Tag-2FH-MED-Back.png",
+    "rd/02-df-zz-me-blank.webp": "Engraved-Tag-2DF-MED-Back.png",
+    "rd/08-ht-zz-me-blank.webp": "Engraved-Tag-8HT-MED-Back.png"
+  },
+  "situations": {
+    "rd/01-pp-bb.webp": ["01-PP-BB.jpg"]
+  }
+}

@@ -10,7 +10,7 @@
   const $ = (id) => document.getElementById(id);
   const store = window.OrkhanCart.createCartStore();
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const state = { data: null, collection: null, reference: null, colour: null, size: "M", lines: { main: [], second: [] }, focus: null, query: "",
+  const state = { data: null, hd: {}, collection: null, reference: null, colour: null, size: "M", lines: { main: [], second: [] }, focus: null, query: "",
     paused: localStorage.getItem("rd-animations") ? localStorage.getItem("rd-animations") === "pause" : reduceMotion };
 
   const euro = (cents) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
@@ -187,11 +187,27 @@
     if (back) return { decorated: c.front, main: back, second: null };
     return { decorated: null, main: sized || c.front, second: sized || c.front };
   }
+  // Photo haute définition de la médaille choisie, pour le grand aperçu seulement : demandée à la sélection, affichée
+  // dès qu'elle est arrivée, l'image courante en attendant. Vignettes, cartes et tailles gardent les petites images.
+  const requested = new Set();
+  const ready = new Set();
+  function faceSource(file) {
+    const large = state.hd[file] && state.hd[file].configurateur;
+    if (!large) return img(file);
+    if (ready.has(large)) return img(large);
+    if (!requested.has(large)) {
+      requested.add(large);
+      const probe = new Image();
+      probe.onload = () => { ready.add(large); refresh(); };
+      probe.src = img(large);
+    }
+    return img(file);
+  }
   const textTone = (m) => (m.collection === "plastique-leger" || m.collection === "acier-revetement-titane" ? "light" : m.collection === "laiton" ? "brass" : "dark");
 
   function facePanel(m, face, evaluation, mode, image, label) {
     const { view, group, entry } = framedSvg(m, state.size, "rd-face-svg");
-    group.append(svg("image", { href: img(image), x: 0, y: 0, width: entry.width, height: entry.height, preserveAspectRatio: "none" }));
+    group.append(svg("image", { href: faceSource(image), x: 0, y: 0, width: entry.width, height: entry.height, preserveAspectRatio: "none" }));
     const parts = [];
     for (const line of evaluation ? evaluation.lines : []) {
       if (line.status === "beyond_max_lines") continue;
@@ -378,8 +394,11 @@
     top.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
   }
 
-  fetch("/data/red-dingo/catalogue.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((data) => {
+  // La liste des photos haute définition est facultative : sans elle, le configurateur fonctionne avec les images courantes.
+  const hdList = fetch("/data/red-dingo/hd-images.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  Promise.all([fetch("/data/red-dingo/catalogue.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); }), hdList]).then(([data, hd]) => {
     state.data = data;
+    state.hd = (hd && hd.images) || {};
     renderCollections();
     refreshAnimations();
     const wanted = new URLSearchParams(location.search).get("modele");

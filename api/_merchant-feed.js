@@ -1,6 +1,9 @@
 const engine = require("../assets/engraving-engine.js");
 const { redDingoData } = require("./_catalog");
 const selection = require("../data/red-dingo/merchant-selection.json");
+// Images haute résolution hébergées sur la boutique (scripts/build-red-dingo-hd.mjs). Une image absente de cette liste
+// reste celle de la boutique.
+const hd = require("../data/red-dingo/hd-images.json");
 
 // Flux Google Merchant Center (fiches gratuites, France) des médailles Red Dingo sélectionnées.
 // Tout vient du catalogue généré (prix, couleur, taille, matière, images, disponibilité) ; la sélection n'apporte que
@@ -19,8 +22,13 @@ const SHIPPING_FR = [["g:country", "FR"], ["g:price", "0.00 EUR"], ["g:min_handl
 // contredit sur sa valeur par défaut.
 const BUSINESS_DAYS = "M;T;W;R;F";
 
+const hdSizes = new Map([...Object.values(hd.images), ...Object.values(hd.gravures), ...Object.values(hd.situations).flat()]
+  .map((entry) => [entry.file, { width: entry.w, height: entry.h }]));
+const best = (file) => hd.images[file]?.file || file;
+
 let manifest = null;
 function imageSize(file) {
+  if (hdSizes.has(file)) return hdSizes.get(file);
   manifest ??= require("../data/red-dingo/sources/image-manifest.json");
   const entry = manifest[String(file).replace(/^rd\//, "")];
   return entry ? { width: entry.w, height: entry.h } : null;
@@ -51,9 +59,15 @@ function merchantItem(entry, data = redDingoData) {
   const { model, colour, size } = variant;
   const collection = data.catalogue.collections.find((item) => item.id === model.collection);
   const material = lower(collection.material);
-  const additional = [model.backImages?.[size.size], model.sizeImages?.[size.size]]
-    .filter((file) => file && file !== colour.front && largeEnough(file));
-  const lifestyle = Array.isArray(entry.lifestyleImages) ? entry.lifestyleImages : [];
+  const back = model.backImages?.[size.size];
+  // Dos vierge puis exemple de gravure de ce même dos.
+  const additional = [...[back, model.sizeImages?.[size.size]]
+    .filter((file) => file && file !== colour.front).map(best), hd.gravures[back]?.file]
+    .filter((file) => file && largeEnough(file));
+  const lifestyle = [
+    ...(Array.isArray(entry.lifestyleImages) ? entry.lifestyleImages : []),
+    ...(hd.situations[colour.front] || []).map((photo) => `medailles-gravees/${photo.file}`)
+  ];
   const link = `${ORIGIN}/medailles-gravees/?modele=${encodeURIComponent(model.reference)}&couleur=${encodeURIComponent(colour.code)}&taille=${size.size}`;
   const title = `Médaille personnalisée gravée Red Dingo ${model.name}, ${lower(colour.label)}, ${material}, taille ${size.size}`;
   const description = [
@@ -69,7 +83,7 @@ function merchantItem(entry, data = redDingoData) {
     ["g:title", title],
     ["g:description", description],
     ["g:link", link],
-    ["g:image_link", `${ORIGIN}/medailles-gravees/${colour.front}`],
+    ["g:image_link", `${ORIGIN}/medailles-gravees/${best(colour.front)}`],
     ...additional.map((file) => ["g:additional_image_link", `${ORIGIN}/medailles-gravees/${file}`]),
     ...lifestyle.map((file) => ["g:lifestyle_image_link", `${ORIGIN}/${file}`]),
     ["g:availability", "in_stock"],
