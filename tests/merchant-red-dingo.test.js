@@ -14,16 +14,21 @@ const field = (item, tag) => [...item.matchAll(new RegExp(`<g:${tag}>([^<]*)</g:
 const eanValid = (code) => /^\d{13}$/.test(code)
   && (10 - ([...code.slice(0, 12)].reduce((sum, d, i) => sum + Number(d) * (i % 2 ? 3 : 1), 0) % 10)) % 10 === Number(code[12]);
 
-test("flux Merchant Red Dingo : 10 références, une par collection, données issues du catalogue", () => {
+// Les dix références historiques (témoins) restent en tête, inchangées ; les dix du lot 5 les suivent.
+const HISTORIC = "01-FM-WT-ME 0X-PP-PU-ME 01-KT-OR-SM 01-JD-RE-ME 02-FH-ZZ-ME 08-HT-ZZ-ME 0T-CL-ZZ-ME 03-DF-ZZ-ME 09-HT-RG-ME 04-CH-PK-SM".split(" ");
+const ADDED = "01-BN-RE-ME 01-PP-BB-SM 01-DG-LB-ME 01-ST-DB-ME 01-CR-PU-SM 0X-BN-DB-ME 02-HT-ZZ-SM 02-DF-ZZ-ME 09-CL-RG-SM 01-RA-WT-ME".split(" ");
+
+test("flux Merchant Red Dingo : 20 références attendues, une fois chacune, données issues du catalogue", () => {
   const feed = redDingoMerchantFeed();
   const list = items(feed);
-  assert.equal(list.length, 10);
+  assert.deepEqual(list.map((item) => field(item, "id")[0]), [...HISTORIC, ...ADDED]);
+  assert.equal(new Set(selection.items.map((entry) => entry.gtin)).size, 20);
   const collections = new Set();
   for (const [index, item] of list.entries()) {
     const entry = selection.items[index];
     const variant = engine.resolveVariant(redDingoData, entry.sku);
     assert.ok(variant, entry.sku);
-    collections.add(variant.model.collection);
+    if (index < HISTORIC.length) collections.add(variant.model.collection);
     assert.deepEqual(field(item, "id"), [entry.sku]);
     assert.deepEqual(field(item, "item_group_id"), [variant.model.reference]);
     assert.deepEqual(field(item, "price"), [`${(variant.model.priceCents / 100).toFixed(2)} EUR`]);
@@ -32,6 +37,10 @@ test("flux Merchant Red Dingo : 10 références, une par collection, données is
     assert.deepEqual(field(item, "availability"), ["in_stock"]);
     assert.match(field(item, "title")[0], /^Médaille personnalisée gravée Red Dingo /);
     assert.ok(field(item, "title")[0].length <= 150);
+    assert.deepEqual(field(item, "brand"), ["Red Dingo"]);
+    assert.deepEqual(field(item, "condition"), ["new"]);
+    assert.deepEqual(field(item, "is_bundle"), ["yes"]);
+    assert.equal(field(item, "material").length, 1);
     assert.match(field(item, "description")[0], /porte-clés/);
     // Identifiants fabricant : uniquement ceux vérifiés, jamais d'identifier_exists automatique.
     assert.ok(eanValid(entry.gtin), entry.gtin);
@@ -54,6 +63,17 @@ test("flux Merchant Red Dingo : 10 références, une par collection, données is
     for (const url of field(item, "lifestyle_image_link")) assert.ok(fs.existsSync(path.join(root, new URL(url).pathname)), url);
   }
   assert.equal(collections.size, 10);
+  assert.equal((feed.match(/<g:shipping><g:country>FR<\/g:country><g:price>0\.00 EUR<\/g:price><\/g:shipping>/g) || []).length, 20);
+});
+
+test("flux Merchant : une variante devenue indisponible sort seule, les autres restent identiques", () => {
+  const data = structuredClone(redDingoData);
+  const model = data.catalogue.models.find((entry) => entry.reference === "01-BN");
+  const size = model.sizes.find((entry) => entry.size === "M");
+  size.missing = [...(size.missing || []), "RE"];
+  const reduced = items(redDingoMerchantFeed(data));
+  assert.deepEqual(reduced, items(redDingoMerchantFeed()).filter((item) => field(item, "id")[0] !== "01-BN-RE-ME"));
+  assert.equal(reduced.length, 19);
 });
 
 test("flux Merchant : une référence absente ou indisponible sort du flux", () => {
@@ -66,7 +86,7 @@ test("vitrine sert le flux en XML sans interroger le Manager", async () => {
   await handler({ method: "GET", query: { vue: "merchant-red-dingo" } }, res, { listCatalogue: async () => { throw new Error("Manager interrogé"); } });
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["Content-Type"], "application/xml; charset=utf-8");
-  assert.equal(items(res.body).length, 10);
+  assert.equal(items(res.body).length, 20);
   const rewrite = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8")).rewrites.find((r) => r.source === "/merchant/red-dingo-fr.xml");
   assert.equal(rewrite.destination, "/api/vitrine?vue=merchant-red-dingo");
 });
