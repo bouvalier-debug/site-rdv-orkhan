@@ -683,11 +683,12 @@ function offerBanner(catalogue, fiches, { linkToBrand = true } = {}) {
 }
 
 function stageHtml(title, subtitle, options = {}) {
-  const heading = escapeHtml(title).replace(/ (de l’élevage)$/, " <em>$1</em>");
+  const heading = escapeHtml(title).replace(/ (pour chiens)$/, " <em>$1</em>");
   const budget = options.budget === true;
-  return `<section class="stage${budget ? " stage-budget" : ""}">${WAVE}<div class="stage-copy"><p class="eyebrow">Élevage de la Dynastie d’Orkhan</p><h1>${heading}</h1>${subtitle ? `<p class="stage-lede">${escapeHtml(subtitle)}</p>` : ""}`
-    + (budget ? '</div>' : '<p class="stage-actions"><a class="btn-gold" href="#rayons-title">Parcourir les rayons</a><a class="btn-ghost" href="#selection">Voir la sélection</a></p></div>')
-    + `<figure class="stage-tableau"><img src="${BANNER.src}" alt="${escapeHtml(BANNER.alt)}" width="${BANNER.width}" height="${BANNER.height}" fetchpriority="high" decoding="async"><figcaption>Nos Cavaliers King Charles &amp; nos Bullmastiffs</figcaption></figure></section>`;
+  const eyebrow = budget ? "Élevage de la Dynastie d’Orkhan" : "La boutique de la Dynastie d’Orkhan";
+  return `<section class="stage${budget ? " stage-budget" : ""}">${WAVE}<div class="stage-copy"><p class="eyebrow">${eyebrow}</p><h1>${heading}</h1>${subtitle ? `<p class="stage-lede">${escapeHtml(subtitle)}</p>` : ""}`
+    + (budget ? '</div>' : `<p class="stage-actions"><a class="btn-gold" href="#rayons-title">Découvrir les rayons</a><a class="btn-ghost" href="${ALIMENTATION_PATH}">Toute l’alimentation</a></p></div>`)
+    + `<figure class="stage-tableau"><img src="${BANNER.src}" alt="${escapeHtml(BANNER.alt)}" width="${BANNER.width}" height="${BANNER.height}" fetchpriority="high" decoding="async">${budget ? "<figcaption>Nos Cavaliers King Charles &amp; nos Bullmastiffs</figcaption>" : ""}</figure></section>`;
 }
 
 function heroHtml(title, subtitle, compact, subtitleHtml, extra = {}) {
@@ -752,7 +753,8 @@ function renderAccueil(catalogue) {
       + `<em aria-hidden="true"><b>→</b></em>${rayonShotsHtml(shots, rayon.label)}</a>`;
   }).join("");
   const onRequestShots = rayonShotsHtml(shotsOf(fiches.filter((fiche) => fiche.onRequest)), "Sur commande");
-  const body = `${familleHtml(familyRateOf(catalogue))}<section class="home-section home-rayons" aria-labelledby="rayons-title"><div class="section-head"><p class="kicker">La boutique en six univers</p><h2 id="rayons-title">Nos rayons</h2></div><div class="rayon-grid">${tiles}<a class="rayon-tile" href="/sur-demande/"><strong>Produits sur commande</strong><span>Découvrez les produits proposés sur commande.</span><em aria-hidden="true"><b>→</b></em>${onRequestShots}</a></div></section>`
+  const body = `<section class="home-section home-rayons" aria-labelledby="rayons-title"><div class="section-head"><p class="kicker">La boutique en six univers</p><h2 id="rayons-title">Nos rayons</h2></div><div class="rayon-grid">${tiles}<a class="rayon-tile" href="/sur-demande/"><strong>Produits sur commande</strong><span>Découvrez les produits proposés sur commande.</span><em aria-hidden="true"><b>→</b></em>${onRequestShots}</a></div></section>`
+    + familleHtml(familyRateOf(catalogue))
     + offerBanner(catalogue, fiches)
     + (nouveautes.length ? `<section class="home-section" id="nouveautes" aria-labelledby="nouveautes-title"><div class="nouveautes-heading"><div class="section-head"><p class="kicker">Tout juste arrivés</p><h2 id="nouveautes-title">Nos nouveautés</h2></div><div class="nouveautes-controls"><button type="button" class="nouveautes-arrow" data-carousel-prev aria-label="Nouveautés précédentes" aria-controls="nouveautes-list" disabled>←</button><button type="button" class="nouveautes-arrow" data-carousel-next aria-label="Nouveautés suivantes" aria-controls="nouveautes-list">→</button></div></div><div class="nouveautes-carousel" id="nouveautes-list" role="region" aria-label="Derniers produits publiés" tabindex="0">${nouveautes.map(ficheCard).join("")}</div><a class="nouveautes-all" href="/nouveautes/">Voir toutes les nouveautés</a></section>` : "")
     + (selection.length ? `<section class="home-section home-selection" id="selection" aria-labelledby="selection-title"><div class="section-head"><p class="kicker">En stock à l’élevage</p><h2 id="selection-title">La sélection de l’élevage</h2><p class="section-lede">Un aperçu de chaque rayon, parmi les produits que nous utilisons et recommandons.</p></div><div class="product-grid">${selection.map(ficheCard).join("")}</div></section>` : "")
@@ -760,10 +762,10 @@ function renderAccueil(catalogue) {
     + toolsHtml(false)
     + '<section class="home-section home-promises"><p><strong>Retrait gratuit à l’élevage</strong> pour les articles de la boutique</p><p><strong>Paiement sécurisé</strong> en ligne</p></section>';
   return page({
-    title: "Boutique de l'Élevage de la Dynastie d'Orkhan | Alimentation, sellerie, médailles et soins",
-    description: "La boutique de l'Élevage de la Dynastie d'Orkhan : alimentation, sellerie, identification, jouets, accessoires, hygiène et soins pour votre chien. Retrait gratuit à l'élevage.",
+    title: "Boutique Dynastie d’Orkhan | Alimentation et accessoires pour chiens",
+    description: "Découvrez notre boutique pour chiens : croquettes, friandises, médailles, colliers, jouets, accessoires et produits de soin.",
     canonical: "/",
-    hero: heroHtml("La boutique de l’élevage", "Les produits que nous utilisons et recommandons pour nos Cavaliers King Charles et nos Bullmastiffs."),
+    hero: heroHtml("Alimentation, soins et accessoires pour chiens", "Croquettes, friandises, médailles, colliers, jouets et produits de soin."),
     body,
     scripts: nouveautes.length ? '<script src="/assets/nouveautes-carousel.js" defer></script>' : ""
   });
