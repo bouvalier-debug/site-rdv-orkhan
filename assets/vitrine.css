@@ -27,7 +27,11 @@
 .vitrine .stage .eyebrow,.vitrine .page-head .eyebrow{display:inline-flex;align-items:center;gap:12px;margin:0 0 14px;color:var(--gold-soft)!important;font-size:.74rem;letter-spacing:.2em!important}
 .vitrine .stage .eyebrow::before,.vitrine .page-head .eyebrow::before{content:"";width:34px;height:1px;background:var(--gold)}
 .stage h1{margin:0;color:var(--paper);font-size:clamp(2.7rem,5.3vw,4.9rem);font-weight:600;line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
-.stage:not(.stage-budget) h1{font-size:clamp(2rem,4.1vw,3.55rem)}
+@media(min-width:861px){
+  .stage:not(.stage-budget) h1{font-size:clamp(1.95rem,3.45vw,2.85rem)}
+  .stage:not(.stage-budget) .stage-tableau{align-self:center;margin:0}
+  .stage-actions .btn-gold,.stage-actions .btn-ghost{padding-inline:16px;font-size:.95rem}
+}
 .stage h1 em{display:block;color:var(--gold-soft)}
 .stage-lede{max-width:34em;margin:20px 0 0;color:#f3e6dc;font-size:1.06rem;line-height:1.6}
 .stage-actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 0}
