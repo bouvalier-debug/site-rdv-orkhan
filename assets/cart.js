@@ -547,9 +547,16 @@
   }
 
   // Phase 4 : une commande Red Dingo ne contient que des médailles Red Dingo, livrées par le fabricant (CGV 7.3).
-  function deliveryDelayLines({ hasRedDingo, hasOther, mode, localDate }) {
+  // Médailles gravées : l'estimation détaillée ne vaut que pour la France (annoncée comme telle tant que le pays est inconnu).
+  function redDingoDelayLine(country) {
+    if (country && country !== "FR") return "Médailles gravées : transmission à Red Dingo sous 24 h ouvrées, puis fabrication et expédition par Red Dingo sous 7 à 10 jours ouvrés (indicatif). Livraison comprise.";
+    const scope = country ? "livraison gratuite en France" : "pour la France, livraison gratuite";
+    return `Médailles gravées : ${scope} par courrier sans suivi postal. Prévoyez 1 à 3 jours ouvrés de préparation, puis 5 à 10 jours ouvrables d’acheminement. Délais indicatifs.`;
+  }
+
+  function deliveryDelayLines({ hasRedDingo, hasOther, mode, localDate, country }) {
     const result = [];
-    if (hasRedDingo && mode === "red-dingo-free") result.push("Médailles gravées : transmission à Red Dingo sous 24 h ouvrées, puis fabrication et expédition par Red Dingo sous 7 à 10 jours ouvrés (indicatif). Livraison comprise.");
+    if (hasRedDingo && mode === "red-dingo-free") result.push(redDingoDelayLine(country));
     if (hasOther && mode === "local-delivery" && localDate) result.push(`Livraison prévue le ${localDate}, selon la tournée choisie. Je vous contacte en cas d’imprévu.`);
     if (hasOther && mode === "animoco-light-fr") result.push("Préparation et expédition sous 48 h ouvrées, puis La Poste Lettre verte suivie : 3 à 5 jours ouvrés (indicatif).");
     return result;
@@ -960,7 +967,7 @@
       // Rappel avant le paiement dès qu'une ligne est « Sur commande » (information fournie par le devis du serveur).
       if (onRequestNotice) onRequestNotice.hidden = !quote?.lines?.some((line) => line.onRequest);
       if (delaysNode) {
-        const delays = selectedShipping ? deliveryDelayLines({ hasRedDingo, hasOther, mode: selectedShipping.mode, localDate: quote?.shipping?.date ? longDay(quote.shipping.date) : "" }) : [];
+        const delays = selectedShipping ? deliveryDelayLines({ hasRedDingo, hasOther, mode: selectedShipping.mode, localDate: quote?.shipping?.date ? longDay(quote.shipping.date) : "", country: countryField?.value || "" }) : [];
         delaysNode.textContent = delays.join(" ");
         if (delaysNode.parentElement) delaysNode.parentElement.hidden = !delays.length;
       }

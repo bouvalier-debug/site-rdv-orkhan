@@ -10,6 +10,10 @@ const ORIGIN = "https://boutique.dynastiedorkhan.com";
 const MIN_IMAGE_SIDE = 500;
 // Taxonomie Google : Animaux et articles pour animaux de compagnie > Articles pour animaux de compagnie > Médailles pour animaux de compagnie.
 const GOOGLE_PRODUCT_CATEGORY = "5093";
+// Livraison des médailles en France. Un prix de livraison dans l'offre fait ignorer à Google les réglages de livraison du
+// compte : les délais (jours ouvrés) sont donc donnés ici. Traitement : transmission sous 24 h puis 1 à 2 jours chez
+// Red Dingo ; acheminement : courrier sans suivi depuis l'Autriche.
+const SHIPPING_FR = [["g:country", "FR"], ["g:price", "0.00 EUR"], ["g:min_handling_time", "1"], ["g:max_handling_time", "3"], ["g:min_transit_time", "5"], ["g:max_transit_time", "10"]];
 
 let manifest = null;
 function imageSize(file) {
@@ -89,7 +93,7 @@ function redDingoMerchantFeed(data = redDingoData, items = selection.items) {
   const body = entries.map(({ fields }) => [
     "    <item>",
     ...fields.map(([tag, value]) => `      <${tag}>${xml(value)}</${tag}>`),
-    "      <g:shipping><g:country>FR</g:country><g:price>0.00 EUR</g:price></g:shipping>",
+    `      <g:shipping>${SHIPPING_FR.map(([tag, value]) => `<${tag}>${value}</${tag}>`).join("")}</g:shipping>`,
     "    </item>"
   ].join("\n")).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
