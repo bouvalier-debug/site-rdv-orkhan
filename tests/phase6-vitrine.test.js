@@ -71,12 +71,20 @@ test("rayons : six URL stables, rayon vide sobre, parcours Animoco / Red Dingo e
   for (const rayon of RAYONS) assert.ok(vitrine.renderRayon({ available: true, products: [] }, rayon.slug).includes(SHOP_HEADER), rayon.slug);
 });
 
-test("accueil : scène interactive puis six accès classiques aux rayons, nouveautés masquées si vides, accès Sur demande", () => {
+test("accueil : présentation de la boutique, accès aux rayons et à l’alimentation, nouveautés et scène interactive", () => {
   const html = vitrine.renderAccueil(CATALOGUE);
   for (const rayon of RAYONS) assert.ok(html.includes(`class="rayon-tile`) && html.includes(`href="/rayons/${rayon.slug}/"`), rayon.slug);
   assert.match(html, /id="nouveautes"[\s\S]*Laisse &lt;cuir&gt;/);
   assert.match(html, /href="\/sur-demande\/"/);
-  assert.match(html, /<section class="stage">[\s\S]*<h1>La boutique <em>de l’élevage<\/em><\/h1>[\s\S]*src="\/assets\/banniere-dynastie-orkhan\.webp"/, "la photographie de l'élevage ouvre la boutique, sans texte superposé");
+  const stage = html.match(/<section class="stage">[\s\S]*?<\/section>/)[0];
+  assert.ok(stage.includes('<p class="eyebrow">La boutique de la Dynastie d’Orkhan</p>'));
+  assert.ok(stage.includes('<h1>Alimentation, soins et accessoires <em>pour chiens</em></h1>'));
+  assert.ok(stage.includes("Croquettes, friandises, médailles, colliers, jouets et produits de soin."));
+  assert.match(stage, /href="#rayons-title">Découvrir les rayons<\/a>.*href="\/rayons\/alimentation\/">Toute l’alimentation<\/a>/);
+  assert.ok(stage.includes('src="/assets/banniere-dynastie-orkhan.webp"'));
+  assert.doesNotMatch(stage.replace(/<[^>]*>/g, ""), /Cavalier|Bullmastiff/i);
+  assert.ok(html.includes("<title>Boutique Dynastie d’Orkhan | Alimentation et accessoires pour chiens</title>"));
+  assert.ok(html.includes('<meta name="description" content="Découvrez notre boutique pour chiens : croquettes, friandises, médailles, colliers, jouets, accessoires et produits de soin.">'));
   assert.match(html, /href="https:\/\/www\.dynastiedorkhan\.com\/outils\/calculateur-ration\/"[\s\S]*href="\/budget-croquettes\/"/, "accès aux deux outils");
   assert.ok(html.indexOf('class="stage"') < html.indexOf('id="rayons-title"'), "les rayons suivent immédiatement la scène d'ouverture");
   assert.ok(html.indexOf('id="rayons-title"') < html.indexOf("home-scene"), "la scène interactive vient ensuite");
@@ -109,7 +117,7 @@ test("accueil : engagements, sept rayons et au plus douze nouveautés triées, p
   assert.ok(home.indexOf('id="rayons-title"') < home.indexOf('id="nouveautes-title"'));
   assert.equal((home.match(/class="rayon-tile"/g) || []).length, 7);
   const rayonGrid = home.match(/<div class="rayon-grid">([\s\S]*?)<\/div>/)[1].replace(/<i class="rayon-shots[\s\S]*?<\/i>/g, "");
-  assert.ok(home.indexOf('class="famille"') > home.indexOf('class="stage"') && home.indexOf('class="famille"') < home.indexOf('id="rayons-title"'), "l'Avantage Famille suit la scène d'ouverture, avant les rayons");
+  assert.match(home, /class="home-section home-rayons"[\s\S]*?<\/section>\s*<section class="famille"/, "l’Avantage Famille vient juste après les rayons");
   assert.equal((home.match(/class="famille"/g) || []).length, 1, "un seul bloc Avantage Famille");
   assert.doesNotMatch(home.match(/<section class="famille"[\s\S]*?<\/section>/)[0], /<a |<button/, "cartouche sans bouton : l'activation reste celle du panier");
   assert.doesNotMatch(rayonGrid, /\d+ articles?|Prochainement|Découvrir/i);
@@ -184,7 +192,7 @@ test("gabarit commun : même en-tête sur toutes les pages Boutique, 404 statiqu
     const html = read(file);
     assert.equal(html.split(SHOP_HEADER).length, 2, file);
     assert.doesNotMatch(html, /class="site-nav shop-nav"/, file);
-    assert.match(html, /<a class="shop-return-link" href="https:\/\/www\.dynastiedorkhan\.com\/">← Retour au site de l’élevage<\/a>/, file);
+    assert.match(html, /<a class="shop-return-link" href="https:\/\/www\.dynastiedorkhan\.com\/">Découvrir notre élevage<\/a>/, file);
     assert.match(html, /<h1[\s>]/, file);
   }
   assert.equal(read("404.html").replace(/\r\n/g, "\n"), vitrine.renderNotFound(), "404.html est régénérée depuis renderNotFound()");

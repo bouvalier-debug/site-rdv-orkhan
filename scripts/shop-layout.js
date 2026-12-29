@@ -26,7 +26,7 @@ const RAYONS = Object.freeze([
 // Phase 6 (NAV-02 à NAV-04) : en-tête commun « Accueil | Rayons | Panier » (Contact reste au pied de page), précédé du lien de retour vers le site de l'élevage, sans lien Rendez-vous. Le menu
 // Rayons est un <details> : il s'ouvre au clic, au clavier et au toucher, sans dépendre du survol ni de JavaScript.
 // Le panier reste visible sur mobile. Identique sur toutes les pages Boutique (vérifié par tests/shop-layout.test.js).
-const SHOP_HEADER = '<a class="shop-return-link" href="https://www.dynastiedorkhan.com/">← Retour au site de l’élevage</a><header class="shop-header"><a class="shop-brand" href="/"><img src="/medailles-gravees/assets/logo-dynastie-orkhan.png" alt="" width="76" height="76"><span><strong>Dynastie d’Orkhan</strong><small>La boutique</small></span></a>'
+const SHOP_HEADER = '<a class="shop-return-link" href="https://www.dynastiedorkhan.com/">Découvrir notre élevage</a><header class="shop-header"><a class="shop-brand" href="/"><img src="/medailles-gravees/assets/logo-dynastie-orkhan.png" alt="" width="76" height="76"><span><strong>Dynastie d’Orkhan</strong><small>La boutique</small></span></a>'
   + '<nav class="shop-menu" aria-label="Navigation de la boutique"><a href="/">Accueil</a>'
   + `<details class="shop-rayons"><summary>Rayons</summary><ul>${RAYONS.map((rayon) => `<li><a href="/rayons/${rayon.slug}/">${rayon.label}</a></li>`).join("")}<li class="shop-rayons-extra"><a href="/sur-demande/">Produits sur commande</a></li></ul></details>`
   + '<a href="/promotions/">Promotions</a><a class="cart-nav-link" href="/panier/">Panier <span class="cart-badge" data-cart-count hidden>0</span></a><a class="account-nav-link" href="https://compte.dynastiedorkhan.com/">Mon compte</a></nav>'
