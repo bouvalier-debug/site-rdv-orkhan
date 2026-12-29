@@ -23,7 +23,7 @@ test("seuls le titre de version et la liste de l'article 7.3 changent ; les autr
   // Les trois dernières dispositions (prix compris et pays desservis, article 5.5, références) sont reprises à l'identique.
   assert.deepEqual(current.blocks[43].items.slice(-3), previous.blocks[43].items.slice(-3));
   const article = current.blocks[43].items.join("\n");
-  assert.match(article, /La livraison intervient dans un délai maximal de \*\*15 jours ouvrés\*\* à compter de la validation du paiement\./);
+  assert.match(article, /En France, la livraison intervient dans un délai maximal de \*\*15 jours ouvrés\*\* à compter de la validation du paiement\./);
   assert.match(article, /autre pays de l'Union européenne.*7 à 10 jours ouvrés/);
   assert.match(read("conditions-generales-de-vente/index.html"), /15 jours ouvrés/);
 });
