@@ -64,7 +64,12 @@ test("les libellés et délais de livraison restent stables", () => {
   assert.equal(MODE_LABELS.pickup, "Retrait à l’élevage (gratuit)");
   assert.equal(MODE_LABELS["animoco-light-be"], "Belgique — Mondial Relay, Point Relais ou Locker choisi par email après la commande");
   // Phase 4 : une commande Red Dingo est séparée et toujours livrée par le fabricant ; Animoco en France ou retrait.
-  assert.deepEqual(deliveryDelayLines({ hasRedDingo: true, hasOther: false, mode: "red-dingo-free" }), [
+  // Lot 6 : 15 jours ouvrés pour la France, annoncés « pour la France » tant que le pays est inconnu ; inchangés ailleurs.
+  const redDingo = (country) => deliveryDelayLines({ hasRedDingo: true, hasOther: false, mode: "red-dingo-free", country });
+  const detail = "livraison gratuite sous 15 jours ouvrés à compter de la validation du paiement, par courrier postal sans suivi.";
+  assert.deepEqual(redDingo("FR"), [`Médailles gravées Red Dingo : ${detail}`]);
+  assert.deepEqual(redDingo(""), [`Médailles gravées Red Dingo : pour la France, ${detail}`]);
+  for (const country of ["BE", "DE"]) assert.deepEqual(redDingo(country), [
     "Médailles gravées : transmission à Red Dingo sous 24 h ouvrées, puis fabrication et expédition par Red Dingo sous 7 à 10 jours ouvrés (indicatif). Livraison comprise."
   ]);
   // Lot A6 : plus aucune promesse de délai pour le retrait gratuit à l'élevage.

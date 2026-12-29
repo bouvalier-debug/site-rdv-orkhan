@@ -10,7 +10,7 @@ const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 const current = require("../legal/cgv-2026-12-01.json");
 const previous = require("../legal/cgv-2026-11-26.json");
 
-test("cgv-2026-12-01 archivée (version en vigueur : cgv-2026-12-16) ; cgv-2026-11-26 aussi", () => {
+test("cgv-2026-12-01 archivée (version en vigueur : cgv-2026-12-29) ; cgv-2026-11-26 aussi", () => {
   assert.equal(current.version, "cgv-2026-12-01");
   assert.match(current.blocks[1].text, /^\*\*Version cgv-2026-12-01 — validée le 01\/12\/2026, applicable aux commandes passées à compter de sa mise en ligne\*\*$/);
   assert.match(read("conditions-generales-de-vente/cgv-2026-12-01/index.html"), /Version cgv-2026-12-01 — validée le 01\/12\/2026/);

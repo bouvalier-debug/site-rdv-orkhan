@@ -15,7 +15,7 @@
   const STORAGE_KEY = "orkhan-shop-cart-v1";
   const LEGACY_CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v1";
   const CUSTOMER_STORAGE_KEY = "orkhan-shop-customer-v2";
-  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-16"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
+  const SHOP_LEGAL_CURRENT_VERSION = "cgv-2026-12-29"; // Phase 5 : version des CGV en vigueur (identique côté serveur et Manager).
   const STORAGE_VERSION = 1;
   const MAX_QUANTITY = 20;
   const EMPTY_SHIPPING_MESSAGE = "Les modes de livraison disponibles s’afficheront selon le contenu de votre panier.";
@@ -547,9 +547,16 @@
   }
 
   // Phase 4 : une commande Red Dingo ne contient que des médailles Red Dingo, livrées par le fabricant (CGV 7.3).
-  function deliveryDelayLines({ hasRedDingo, hasOther, mode, localDate }) {
+  // Médailles gravées : le délai de 15 jours ouvrés (CGV 7.3) ne vaut que pour la France, et le dit tant que le pays est inconnu.
+  function redDingoDelayLine(country) {
+    if (country && country !== "FR") return "Médailles gravées : transmission à Red Dingo sous 24 h ouvrées, puis fabrication et expédition par Red Dingo sous 7 à 10 jours ouvrés (indicatif). Livraison comprise.";
+    const scope = country ? "" : "pour la France, ";
+    return `Médailles gravées Red Dingo : ${scope}livraison gratuite sous 15 jours ouvrés à compter de la validation du paiement, par courrier postal sans suivi.`;
+  }
+
+  function deliveryDelayLines({ hasRedDingo, hasOther, mode, localDate, country }) {
     const result = [];
-    if (hasRedDingo && mode === "red-dingo-free") result.push("Médailles gravées : transmission à Red Dingo sous 24 h ouvrées, puis fabrication et expédition par Red Dingo sous 7 à 10 jours ouvrés (indicatif). Livraison comprise.");
+    if (hasRedDingo && mode === "red-dingo-free") result.push(redDingoDelayLine(country));
     if (hasOther && mode === "local-delivery" && localDate) result.push(`Livraison prévue le ${localDate}, selon la tournée choisie. Je vous contacte en cas d’imprévu.`);
     if (hasOther && mode === "animoco-light-fr") result.push("Préparation et expédition sous 48 h ouvrées, puis La Poste Lettre verte suivie : 3 à 5 jours ouvrés (indicatif).");
     return result;
@@ -960,7 +967,7 @@
       // Rappel avant le paiement dès qu'une ligne est « Sur commande » (information fournie par le devis du serveur).
       if (onRequestNotice) onRequestNotice.hidden = !quote?.lines?.some((line) => line.onRequest);
       if (delaysNode) {
-        const delays = selectedShipping ? deliveryDelayLines({ hasRedDingo, hasOther, mode: selectedShipping.mode, localDate: quote?.shipping?.date ? longDay(quote.shipping.date) : "" }) : [];
+        const delays = selectedShipping ? deliveryDelayLines({ hasRedDingo, hasOther, mode: selectedShipping.mode, localDate: quote?.shipping?.date ? longDay(quote.shipping.date) : "", country: countryField?.value || "" }) : [];
         delaysNode.textContent = delays.join(" ");
         if (delaysNode.parentElement) delaysNode.parentElement.hidden = !delays.length;
       }

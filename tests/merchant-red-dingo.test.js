@@ -63,7 +63,21 @@ test("flux Merchant Red Dingo : 20 références attendues, une fois chacune, don
     for (const url of field(item, "lifestyle_image_link")) assert.ok(fs.existsSync(path.join(root, new URL(url).pathname)), url);
   }
   assert.equal(collections.size, 10);
-  assert.equal((feed.match(/<g:shipping><g:country>FR<\/g:country><g:price>0\.00 EUR<\/g:price><\/g:shipping>/g) || []).length, 20);
+});
+
+test("flux Merchant : un seul bloc de livraison par article, France, gratuit, avec les quatre délais (XML brut)", () => {
+  const feed = redDingoMerchantFeed();
+  const blocks = feed.match(/<g:shipping>[\s\S]*?<\/g:shipping>/g);
+  assert.equal(blocks.length, 20);
+  assert.deepEqual([...new Set(blocks)], ["<g:shipping><g:country>FR</g:country><g:price>0.00 EUR</g:price>"
+    + "<g:min_handling_time>1</g:min_handling_time><g:max_handling_time>3</g:max_handling_time>"
+    + "<g:min_transit_time>5</g:min_transit_time><g:max_transit_time>10</g:max_transit_time></g:shipping>"]);
+  for (const item of feed.match(/<item>[\s\S]*?<\/item>/g)) {
+    assert.equal(item.split("<g:shipping>").length, 2);
+    // Préparation et acheminement du lundi au vendredi : attributs de l'article, hors du bloc de livraison, une seule fois.
+    for (const tag of ["shipping_handling_business_days", "shipping_transit_business_days"]) assert.equal(item.replace(/<g:shipping>[\s\S]*?<\/g:shipping>/, "").split(`<g:${tag}>M;T;W;R;F</g:${tag}>`).length, 2);
+  }
+  assert.doesNotMatch(feed, /handling_cutoff/);
 });
 
 test("flux Merchant : une variante devenue indisponible sort seule, les autres restent identiques", () => {

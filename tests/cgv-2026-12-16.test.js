@@ -4,17 +4,17 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { SHOP_LEGAL_CURRENT_VERSION } = require("../api/_checkout");
-const cart = require("../assets/cart");
 
 const read = (relative) => fs.readFileSync(path.join(__dirname, "..", relative), "utf8");
 const current = require("../legal/cgv-2026-12-16.json");
 const previous = require("../legal/cgv-2026-12-01.json");
 
-test("version en vigueur cgv-2026-12-16, identique côté panier et serveur", () => {
+test("cgv-2026-12-16 archivée (version en vigueur : cgv-2026-12-29), avec ses 7 à 10 jours ouvrés d'origine", () => {
   assert.equal(current.version, "cgv-2026-12-16");
-  assert.equal(SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-16");
-  assert.equal(cart.SHOP_LEGAL_CURRENT_VERSION, "cgv-2026-12-16");
+  const archive = read("conditions-generales-de-vente/cgv-2026-12-16/index.html");
+  assert.match(archive, /Version cgv-2026-12-16 — validée le 16\/12\/2026/);
+  assert.match(archive, /7 à 10 jours ouvrés/);
+  assert.doesNotMatch(archive, /15 jours ouvrés/);
 });
 
 test("seuls la version, l'article 4.3 et l'article 8.8 changent ; plus de cumul systématique annoncé", () => {
