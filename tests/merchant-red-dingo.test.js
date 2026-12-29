@@ -72,7 +72,12 @@ test("flux Merchant : un seul bloc de livraison par article, France, gratuit, av
   assert.deepEqual([...new Set(blocks)], ["<g:shipping><g:country>FR</g:country><g:price>0.00 EUR</g:price>"
     + "<g:min_handling_time>1</g:min_handling_time><g:max_handling_time>3</g:max_handling_time>"
     + "<g:min_transit_time>5</g:min_transit_time><g:max_transit_time>10</g:max_transit_time></g:shipping>"]);
-  for (const item of feed.match(/<item>[\s\S]*?<\/item>/g)) assert.equal(item.split("<g:shipping>").length, 2);
+  for (const item of feed.match(/<item>[\s\S]*?<\/item>/g)) {
+    assert.equal(item.split("<g:shipping>").length, 2);
+    // Préparation du lundi au vendredi : attribut de l'article, hors du bloc de livraison, une seule fois.
+    assert.equal(item.replace(/<g:shipping>[\s\S]*?<\/g:shipping>/, "").split("<g:shipping_handling_business_days>M;T;W;R;F</g:shipping_handling_business_days>").length, 2);
+  }
+  assert.doesNotMatch(feed, /shipping_transit_business_days|handling_cutoff/);
 });
 
 test("flux Merchant : une variante devenue indisponible sort seule, les autres restent identiques", () => {
