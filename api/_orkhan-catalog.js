@@ -226,7 +226,10 @@ async function listCatalogue(options = {}) {
     const response = await managerGet(config, "/api/shop-catalog/products");
     if (!response.ok) throw Object.assign(new Error("orkhan_catalog_error"), { status: response.status });
     const body = await response.json();
-    const products = (Array.isArray(body?.products) ? body.products : []).map(publicProduct).filter(Boolean);
+    // Une réponse sans liste, ou dont aucun produit n'est lisible, est un échec de lecture et non un catalogue vide.
+    if (!Array.isArray(body?.products)) throw Object.assign(new Error("orkhan_catalog_invalid"), { status: response.status });
+    const products = body.products.map(publicProduct).filter(Boolean);
+    if (body.products.length && !products.length) throw Object.assign(new Error("orkhan_catalog_invalid"), { status: response.status });
     // brandCards : null si le Manager ne les transmet pas (antérieur ou table absente) ; la Boutique déduit alors les cartes des marques.
     const brandCards = Array.isArray(body?.brandCards) ? body.brandCards.map(publicBrandCard).filter(Boolean) : null;
     return { available: true, products, brandCards, commercial: publicCommercial(body?.commercial, options.now ? options.now() : Date.now()), localDeliveryEnabled: body?.localDeliveryEnabled === true };

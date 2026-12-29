@@ -225,7 +225,7 @@ test("scène validée : image recompressée en deux tailles, six zones sans chev
   assert.match(html, /aria-label="Rayon Médailles : la médaille"/);
 });
 
-test("sitemap Boutique : pages fixes puis fiches produit du catalogue, pages fixes seules si le catalogue est indisponible", async () => {
+test("sitemap Boutique : pages fixes puis fiches produit du catalogue, 503 sans sitemap si le catalogue est indisponible", async () => {
   const run = async (catalogue) => { const res = recorder(); await handler({ method: "GET", query: { vue: "sitemap" } }, res, { listCatalogue: async () => catalogue }); return res; };
   const ok = await run(CATALOGUE);
   assert.equal(ok.headers["Content-Type"], "application/xml; charset=utf-8");
@@ -234,6 +234,6 @@ test("sitemap Boutique : pages fixes puis fiches produit du catalogue, pages fix
   assert.doesNotMatch(ok.body, /produits\/masque|croquettes-test-10kg/, "ni produit masqué, ni doublon de format");
   assert.equal((ok.body.match(/<\/urlset>/g) || []).length, 1);
   const down = await run({ available: false, products: [] });
-  assert.doesNotMatch(down.body, /\/produits\//);
-  assert.match(down.body, /<loc>https:\/\/boutique\.dynastiedorkhan\.com\/<\/loc>/);
+  assert.equal(down.statusCode, 503);
+  assert.doesNotMatch(down.body, /<urlset|<loc>/);
 });
