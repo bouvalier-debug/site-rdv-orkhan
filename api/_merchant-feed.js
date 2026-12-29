@@ -15,8 +15,8 @@ const GOOGLE_PRODUCT_CATEGORY = "5093";
 // Red Dingo ; acheminement : courrier sans suivi depuis l'Autriche. Le maximum (3 + 10 = 13) reste sous les 15 jours
 // ouvrés annoncés au client (CGV, article 7.3).
 const SHIPPING_FR = [["g:country", "FR"], ["g:price", "0.00 EUR"], ["g:min_handling_time", "1"], ["g:max_handling_time", "3"], ["g:min_transit_time", "5"], ["g:max_transit_time", "10"]];
-// Jours ouvrés du lundi au vendredi (CGV, article 7.2), indiqués car Google se contredit sur sa valeur par défaut. Pour
-// l'acheminement postal, c'est une hypothèse à confirmer.
+// Jours ouvrés du lundi au vendredi pour la préparation et l’acheminement (CGV, article 7.2), indiqués car Google se
+// contredit sur sa valeur par défaut.
 const BUSINESS_DAYS = "M;T;W;R;F";
 
 let manifest = null;
