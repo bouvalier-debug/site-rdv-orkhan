@@ -412,8 +412,8 @@ function quickAddHtml(fiche) {
 // disponibilité, lien vers la fiche de ce choix, référence ajoutée au panier). Plusieurs axes sans couleur : pas de
 // sélecteur, le parcours reste celui de la fiche.
 const COLOR_AXIS_NAMES = new Set(["couleur", "couleurs", "coloris", "teinte", "color", "colour"]);
-const FORMAT_NOUNS = { taille: "tailles", tailles: "tailles", contenance: "contenances", contenances: "contenances" };
-const FORMAT_GROUP_LABELS = { formats: "Format", tailles: "Taille", contenances: "Contenance" };
+const FORMAT_NOUNS = { taille: "tailles", tailles: "tailles", contenance: "contenances", contenances: "contenances", motif: "motifs", motifs: "motifs" };
+const FORMAT_GROUP_LABELS = { formats: "Format", tailles: "Taille", contenances: "Contenance", motifs: "Motif" };
 const IN_STOCK_STATES = new Set(["in_stock", "low_stock"]);
 const FORMAT_LABEL_MAX = 24;
 function axisKey(name) {
