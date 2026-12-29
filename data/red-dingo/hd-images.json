@@ -36,8 +36,8 @@
   },
   "rd/01-jd-re.webp": {
    "file": "hd/01-jd-re.webp",
-   "w": 1500,
-   "h": 1500,
+   "w": 1142,
+   "h": 1142,
    "configurateur": "hd/01-jd-re-cadre.webp"
   },
   "rd/01-kt-or.webp": {
@@ -126,20 +126,20 @@
   },
   "rd/09-cl-rg.webp": {
    "file": "hd/09-cl-rg.webp",
-   "w": 1500,
-   "h": 1500,
+   "w": 1151,
+   "h": 1151,
    "configurateur": "hd/09-cl-rg-cadre.webp"
   },
   "rd/09-ht-rg.webp": {
    "file": "hd/09-ht-rg.webp",
-   "w": 1500,
-   "h": 1500,
+   "w": 1163,
+   "h": 1163,
    "configurateur": "hd/09-ht-rg-cadre.webp"
   },
   "rd/0t-cl-zz-me.webp": {
    "file": "hd/0t-cl-zz-me.webp",
-   "w": 1500,
-   "h": 1500,
+   "w": 1049,
+   "h": 1049,
    "configurateur": "hd/0t-cl-zz-me-cadre.webp"
   },
   "rd/0x-bn-db.webp": {

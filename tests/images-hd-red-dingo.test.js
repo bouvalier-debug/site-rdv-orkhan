@@ -30,7 +30,8 @@ test("images HD : chaque référence du flux a sa face HD, avec le dos et la gra
     assert.deepEqual(field(item, "additional_image_link").map(local), expected, sku);
     if (field(item, "additional_image_link").length + field(item, "lifestyle_image_link").length) twoOrMore += 1;
   }
-  assert.equal(large, 16);
+  // Quatre faces recadrées autour de la médaille : 12 restent à 1500 px ou plus sur les deux côtés.
+  assert.equal(large, 12);
   assert.equal(twoOrMore, 15);
 });
 
@@ -41,6 +42,11 @@ test("images HD : fichiers présents, aucun agrandissement, gravures de taille M
     assert.ok(Math.min(entry.w, entry.h) >= 500 && Math.min(entry.w, entry.h) <= 1500, `${entry.file} ${entry.w}x${entry.h}`);
   }
   for (const back of Object.keys(extras.gravures)) assert.doesNotMatch(back, /small|-sm-/);
+});
+
+test("images HD : les quatre faces à larges marges sont recadrées en carré, sans agrandissement", () => {
+  const sides = ["01-jd-re", "0t-cl-zz-me", "09-ht-rg", "09-cl-rg"].map((name) => [hd.images[`rd/${name}.webp`].w, hd.images[`rd/${name}.webp`].h]);
+  assert.deepEqual(sides, [[1142, 1142], [1049, 1049], [1163, 1163], [1151, 1151]]);
 });
 
 test("configurateur : HD pour le grand aperçu seulement, chargée à la sélection, sans dépendance au démarrage", () => {

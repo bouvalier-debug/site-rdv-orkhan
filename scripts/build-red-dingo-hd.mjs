@@ -18,6 +18,9 @@ const folders = (process.env.MEDIAHUB_ZIPS || "").split(";").filter(Boolean);
 if (!folders.length) throw new Error("MEDIAHUB_ZIPS manquant");
 
 const SIDE = 1500;
+// Google conseille un produit occupant 75 à 90 % de l'image. En dessous, les marges transparentes de la face sont réduites.
+const MIN_FILL = 0.75;
+const FILL = 0.88;
 const OUT = path.join(root, "medailles-gravees", "hd");
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 const manifest = read("data/red-dingo/sources/image-manifest.json");
@@ -78,6 +81,15 @@ async function write(buffer, name) {
   return { file: `hd/${name}`, w: info.width, h: info.height };
 }
 
+// Recadrage carré autour de la médaille, découpé dans l'original : aucun pixel n'est rééchantillonné.
+async function reframe({ buffer, width, height }) {
+  const { info } = await sharp(buffer).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true });
+  if (Math.max(info.width / width, info.height / height) >= MIN_FILL) return buffer;
+  const side = Math.min(width, height, Math.round(Math.max(info.width, info.height) / FILL));
+  const start = (offset, size, limit) => Math.max(0, Math.min(limit - side, Math.round(-offset + size / 2 - side / 2)));
+  return sharp(buffer).extract({ left: start(info.trimOffsetLeft, info.width, width), top: start(info.trimOffsetTop, info.height, height), width: side, height: side }).keepIccProfile().png().toBuffer();
+}
+
 // ---------- Références à traiter ----------
 const all = process.argv.includes("--tout");
 const skus = all
@@ -100,10 +112,10 @@ for (const file of [...fronts, ...backs].sort()) {
   const source = manifest[path.basename(file)]?.source;
   if (!source) throw new Error(`Source inconnue : ${file}`);
   const found = await original(source.split("/").pop());
-  const entry = await write(found.buffer, `${base}.webp`);
+  const meta = await sharp(found.buffer).metadata();
+  const entry = await write(fronts.has(file) && meta.hasAlpha ? await reframe(found) : found.buffer, `${base}.webp`);
   // Le configurateur place la gravure sur une image rognée à ses bords : il lui faut ce cadrage-là, avec un fond
   // transparent. Une source à fond opaque (dos émaillé) ne convient pas, la boutique garde alors son image actuelle.
-  const meta = await sharp(found.buffer).metadata();
   if (meta.hasAlpha) {
     const trimmed = await sharp(found.buffer).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true });
     const same = Math.abs(trimmed.info.width / found.width - 1) < 0.01 && Math.abs(trimmed.info.height / found.height - 1) < 0.01;
