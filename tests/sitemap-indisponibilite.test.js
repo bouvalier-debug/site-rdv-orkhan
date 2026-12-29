@@ -5,6 +5,8 @@ const path = require("node:path");
 
 const handler = require("../api/vitrine");
 const { listCatalogue } = require("../api/_orkhan-catalog");
+const { cartCatalog } = require("../api/_cart-catalogue");
+const productsHandler = require("../api/catalogue-produits");
 
 const MANAGER = { baseUrl: "https://manager.example", secret: "secret-de-test" };
 const PRODUCT = { reference: "laisse-test", name: "Laisse test", family: "COLIS", publicPriceCents: 1200 };
@@ -84,4 +86,76 @@ test("panne du catalogue : le flux Merchant Red Dingo reste servi", () => quietl
   const res = await request("merchant-red-dingo", failures["réseau coupé"]);
   assert.equal(res.statusCode, 200);
   assert.match(res.body, /<g:id>/);
+}));
+
+const many = (count) => Array.from({ length: count }, (_, index) => ({ ...PRODUCT, reference: `produit-${index}` }));
+const partial = {
+  "un seul produit illisible parmi 141": catalogue([...many(140), {}]),
+  "un seul produit lisible parmi 141": catalogue([PRODUCT, ...Array(140).fill({})]),
+  "entrée nulle": catalogue([PRODUCT, null]),
+  "prix illisible": catalogue([PRODUCT, { ...PRODUCT, reference: "autre", publicPriceCents: "12" }]),
+  "indicateur de visibilité illisible": catalogue([PRODUCT, { ...PRODUCT, reference: "autre", listed: "true" }]),
+  "échec signalé avec une liste vide": answer({ ok: false, products: [] }),
+  "échec signalé avec des produits": answer({ ok: false, products: [PRODUCT] })
+};
+
+for (const [name, fetchImpl] of Object.entries(partial)) {
+  test(`lecture partielle, ${name} : sitemap en 503 sans cache`, () => quietly(async () => {
+    const res = await request("sitemap", fetchImpl);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.headers["Cache-Control"], "no-store");
+    assert.equal(res.headers["Retry-After"], "600");
+    assert.doesNotMatch(res.body, /<urlset|<loc>/);
+  }));
+}
+
+test("produits masqués, exclus ou réservés aux cadeaux : ils ne bloquent pas le sitemap, même incomplets", async () => {
+  const res = await request("sitemap", catalogue([
+    PRODUCT,
+    { ...PRODUCT, reference: "masque", listed: false },
+    { ...PRODUCT, reference: "cadeau", publicPriceCents: 0, giftOnly: true },
+    { listed: false },
+    { giftOnly: true }
+  ]));
+  assert.equal(res.statusCode, 200);
+  assert.equal(locs(res.body).length, staticUrls.length + 1);
+  assert.doesNotMatch(res.body, /masque|cadeau/);
+});
+
+test("aucun seuil de nombre : un catalogue qui passe de 141 à 1 produit lisible reste servi", async () => {
+  for (const count of [141, 1]) {
+    const res = await request("sitemap", catalogue(many(count)));
+    assert.equal(res.statusCode, 200);
+    assert.equal(locs(res.body).length, staticUrls.length + count);
+  }
+});
+
+test("lecture partielle : boutique, panier et API des nouveautés continuent avec les produits lisibles", () => quietly(async () => {
+  for (const fetchImpl of [partial["un seul produit illisible parmi 141"], partial["échec signalé avec des produits"]]) {
+    for (const vue of ["accueil", "nouveautes"]) {
+      const res = await request(vue, fetchImpl);
+      assert.equal(res.statusCode, 200);
+      assert.match(res.headers["Cache-Control"], /s-maxage=60/);
+    }
+    const cart = await cartCatalog([{ productId: "produit-0" }], { listCatalogue: () => listCatalogue({ ...MANAGER, fetch: catalogue([...many(2), {}]) }) });
+    assert.equal(cart.error, undefined);
+    assert.ok(cart.catalog);
+  }
+  const original = global.fetch;
+  const saved = { url: process.env.ORKHAN_MANAGER_URL, secret: process.env.ORKHAN_SHOP_ORDERS_SECRET };
+  process.env.ORKHAN_MANAGER_URL = MANAGER.baseUrl;
+  process.env.ORKHAN_SHOP_ORDERS_SECRET = MANAGER.secret;
+  global.fetch = partial["un seul produit illisible parmi 141"];
+  try {
+    const res = { setHeader() {}, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+    await productsHandler({ method: "GET" }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.available, true);
+    assert.equal("completeForSitemap" in res.body, false);
+  } finally {
+    global.fetch = original;
+    for (const [key, value] of [["ORKHAN_MANAGER_URL", saved.url], ["ORKHAN_SHOP_ORDERS_SECRET", saved.secret]]) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
 }));

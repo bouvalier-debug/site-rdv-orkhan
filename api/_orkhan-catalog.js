@@ -220,6 +220,15 @@ function logFailure(scope, error) {
   console.error(`Catalogue Manager indisponible (${scope})`, error?.status || error?.name || "erreur");
 }
 
+// Sitemap seulement : la liste reçue suffit-elle à établir toutes les fiches ? Non si le Manager signale un échec, ou
+// si un produit destiné à être listé est illisible. Un produit masqué (listed: false) ou réservé aux cadeaux n'a pas de
+// fiche : son contenu ne compte pas. La Boutique et le panier, eux, continuent avec les produits lisibles.
+function completeForSitemap(body) {
+  if (body.ok === false) return false;
+  return body.products.every((raw) => raw?.listed === false || raw?.giftOnly === true
+    || (publicProduct(raw) !== null && (raw.listed === undefined || raw.listed === true)));
+}
+
 async function listCatalogue(options = {}) {
   try {
     const config = configuration(options);
@@ -232,7 +241,7 @@ async function listCatalogue(options = {}) {
     if (body.products.length && !products.length) throw Object.assign(new Error("orkhan_catalog_invalid"), { status: response.status });
     // brandCards : null si le Manager ne les transmet pas (antérieur ou table absente) ; la Boutique déduit alors les cartes des marques.
     const brandCards = Array.isArray(body?.brandCards) ? body.brandCards.map(publicBrandCard).filter(Boolean) : null;
-    return { available: true, products, brandCards, commercial: publicCommercial(body?.commercial, options.now ? options.now() : Date.now()), localDeliveryEnabled: body?.localDeliveryEnabled === true };
+    return { available: true, completeForSitemap: completeForSitemap(body), products, brandCards, commercial: publicCommercial(body?.commercial, options.now ? options.now() : Date.now()), localDeliveryEnabled: body?.localDeliveryEnabled === true };
   } catch (error) {
     logFailure("liste", error);
     return { available: false, products: [], brandCards: null, commercial: null, localDeliveryEnabled: false };

@@ -22,5 +22,7 @@ module.exports = async (req, res) => {
     return res.status(200).json({ products });
   }
   res.setHeader("Cache-Control", catalogue.available ? "public, s-maxage=60, stale-while-revalidate=300" : "no-store");
-  return res.status(200).json({ ...catalogue, products: catalogue.products.filter(isNouveaute) });
+  // Indicateur interne au sitemap : la réponse publique ne change pas.
+  const { completeForSitemap, ...published } = catalogue;
+  return res.status(200).json({ ...published, products: catalogue.products.filter(isNouveaute) });
 };

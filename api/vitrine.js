@@ -26,9 +26,10 @@ async function handler(req, res, options = {}) {
   if (!["accueil", "rayon", "alimentation", "sur-demande", "produit", "nouveautes", "promotions", "budget", "sitemap"].includes(vue)) return send(res, 404, renderNotFound(), false);
   const catalogue = await (options.listCatalogue || listCatalogue)();
   if (vue === "sitemap") {
-    // Catalogue non récupéré : mieux vaut aucun sitemap qu'un sitemap sans les fiches produit, que les moteurs et le
+    // Catalogue non récupéré, ou récupéré en partie : mieux vaut aucun sitemap qu'un sitemap sans les fiches produit, que les moteurs et le
     // CDN garderaient. Un catalogue réellement vide reste « disponible » et donne les seules pages fixes.
-    if (!catalogue.available) {
+    if (!catalogue.available || catalogue.completeForSitemap === false) {
+      if (catalogue.available) console.error("Sitemap non servi : lecture partielle du catalogue Manager");
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("Retry-After", String(SITEMAP_RETRY_AFTER_SECONDS));
