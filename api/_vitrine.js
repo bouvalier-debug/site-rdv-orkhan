@@ -4,6 +4,7 @@
 // partir du catalogue administré dans Orkhan Manager (déjà filtré par _orkhan-catalog.js). Aucune règle d'achat n'est
 // ajoutée ici : le panier, le devis et la commande recontrôlent prix, stock et disponibilité côté serveur.
 const { productJsonLd } = require("./_product-jsonld");
+const { ficheSummary, ficheTitle } = require("./_meta-fiche");
 const { CATALOG_CONFIG, RED_DINGO_PRICE_CENTS } = require("./_catalog");
 const { BACK_TO_TOP, FACEBOOK_FAB, RAYONS, SHOP_FOOTER, SHOP_HEADER, VERCEL_ANALYTICS } = require("../scripts/shop-layout");
 const { RUBRIQUES, brandKey, cardsFor, fichesForCard, fichesOf, rubriqueByKey } = require("./_alimentation");
@@ -1098,9 +1099,17 @@ function renderFiche(catalogue, slug) {
     + (fiche.description ? `<section class="fiche-description"><h2>Description</h2>${descriptionHtml(fiche.description)}</section>` : "")
     + `<script type="application/json" id="fiche-variants">${JSON.stringify(variants).replace(/</g, "\\u003c")}</script>`
     + `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`;
+  // Lot 4 : titre et résumé stables d'une fiche, quel que soit le format présélectionné, le prix ou le stock.
+  const stable = [...fiche.variants].sort((a, b) => a.reference.localeCompare(b.reference));
+  const colorIndex = colorAxisIndex(fiche.variants);
+  const meta = {
+    name: fiche.name, brand: fiche.recipe.brand, subcategory: fiche.subcategory, rayon: rayon ? rayon.label : "",
+    description: stable.find((variant) => variant.description)?.description || "",
+    variants: stable.map((variant) => ({ label: variant.variantLabel, color: colorIndex >= 0 ? variant.variantOptions[colorIndex].value : null }))
+  };
   return page({
-    title: `${fiche.name} | Boutique Dynastie d'Orkhan`,
-    description: (fiche.description || `${fiche.name}, disponible à la boutique de l'Élevage de la Dynastie d'Orkhan.`).replace(/\s+/g, " ").slice(0, 155),
+    title: ficheTitle(meta),
+    description: ficheSummary(meta),
     canonical: `/produits/${encodeURIComponent(fiche.slug)}/`,
     body,
     scripts: '<script src="/assets/product-cart.js"></script>\n<script src="/assets/vitrine.js"></script>'
