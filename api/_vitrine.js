@@ -3,6 +3,7 @@
 // Phase 6 : vitrine de la Boutique rendue côté serveur (accueil, six rayons, Sur demande, fiches produit, 404), à
 // partir du catalogue administré dans Orkhan Manager (déjà filtré par _orkhan-catalog.js). Aucune règle d'achat n'est
 // ajoutée ici : le panier, le devis et la commande recontrôlent prix, stock et disponibilité côté serveur.
+const { productJsonLd } = require("./_product-jsonld");
 const { CATALOG_CONFIG, RED_DINGO_PRICE_CENTS } = require("./_catalog");
 const { BACK_TO_TOP, FACEBOOK_FAB, RAYONS, SHOP_FOOTER, SHOP_HEADER, VERCEL_ANALYTICS } = require("../scripts/shop-layout");
 const { RUBRIQUES, brandKey, cardsFor, fichesForCard, fichesOf, rubriqueByKey } = require("./_alimentation");
@@ -1072,12 +1073,16 @@ function renderFiche(catalogue, slug) {
     : `<div class="fiche-buy"><label>Quantité<input type="number" data-fiche-quantity min="1" max="${Math.max(current.maxQuantity, 1)}" value="1"${current.maxQuantity ? "" : " disabled"}></label><button type="button" class="btn-primary" data-fiche-add${current.maxQuantity ? "" : " disabled"}>Ajouter au panier</button></div>`
       + (fiche.variants.some((variant) => variant.onRequest) ? onRequestNoticeHtml(current.state !== "on_request") : "")
       + remiseModesHtml(catalogue, variants, current);
-  const jsonLd = {
-    "@context": "https://schema.org", "@type": "Product", name: fiche.name, sku: current.reference,
-    ...(fiche.description ? { description: fiche.description.slice(0, 500) } : {}),
-    ...(photos.length ? { image: photos.map((photo) => `${ORIGIN}${photo.url}`) } : {}),
-    ...(fiche.showcase ? {} : { offers: { "@type": "AggregateOffer", priceCurrency: "EUR", lowPrice: (fiche.price / 100).toFixed(2), highPrice: (Math.max(...fiche.variants.map((variant) => variant.publicPriceCents)) / 100).toFixed(2), offerCount: fiche.variants.length } })
-  };
+  const jsonLd = productJsonLd({
+    origin: ORIGIN, slug: fiche.slug, name: fiche.name, description: fiche.description, showcase: fiche.showcase,
+    variants: fiche.variants.map((product, index) => ({
+      reference: product.reference, label: product.variantLabel, options: product.variantOptions, brand: product.brand,
+      priceCents: product.publicPriceCents, state: product.state,
+      orderable: product.purchasable === true && product.maxOrderQuantity > 0,
+      // Jamais la photo d'une autre référence (autre coloris, autre format) : sans photo propre, pas d'image annoncée.
+      photos: product.photos.length ? product.photos : fallbackPhotos(variants[index].reference)
+    }))
+  });
   const kickerParts = [rayon ? rayon.label : fiche.onRequest ? "Sur commande" : "", fiche.recipe.brand || ""].filter(Boolean);
   const kicker = kickerParts.length ? `<p class="fiche-kicker">${kickerParts.map(escapeHtml).join(" · ")}</p>` : "";
   const body = `<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a>${rayon ? ` › <a href="/rayons/${rayon.slug}/">${rayon.label}</a>` : fiche.onRequest ? ' › <a href="/sur-demande/">Produits sur commande</a>' : ""} › <span>${escapeHtml(fiche.name)}</span></nav>`
