@@ -87,6 +87,8 @@ test("formats : tailles et contenances, libellés sans axe ; sur commande ajouta
   const tailles = tileOf(rayon(["S", "M", "L"].map((value, index) => variant(`harnais-${value.toLowerCase()}`, "harnais", "Harnais", "SELLERIE", [{ axis: "Taille", value }], { displayOrder: index })), "sellerie"), "Harnais");
   assert.match(tailles, /3 tailles disponibles<\/p><div class="tile-format-list" role="group" aria-label="Taille">/);
   assert.match(tailles, /data-quick-add="harnais-s"/);
+  const motifs = tileOf(rayon(["Étoiles", "Pois"].map((value, index) => variant(`collier-${index}`, "collier", "Collier", "SELLERIE", [{ axis: "Motif", value }], { displayOrder: index })), "sellerie"), "Collier");
+  assert.match(motifs, /2 motifs disponibles<\/p><div class="tile-format-list" role="group" aria-label="Motif">/);
   const labels = tileOf(rayon(["250 ml", "500 ml"].map((value) => publicProduct({ ...base, reference: `lotion-${value.slice(0, 3)}`, name: "Lotion", shelf: "HYGIENE_SOINS", variantGroup: "lotion", variantLabel: value, photos: [] })), "hygiene-et-soins"), "Lotion");
   assert.match(labels, /2 formats disponibles/);
   assert.match(labels, /data-quick-add="lotion-250"/);
