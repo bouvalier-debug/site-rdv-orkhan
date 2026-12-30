@@ -82,7 +82,10 @@ function merchantItem(entry, data = redDingoData) {
   const fields = [
     ["g:id", entry.sku],
     ["g:item_group_id", model.reference],
-    ["g:title", title],
+    // Titre rédigé avec une IA générative : Google demande structured_title, sans title (qui l'emporterait).
+    entry.aiTitle
+      ? ["g:structured_title", [["g:digital_source_type", "trained_algorithmic_media"], ["g:content", entry.aiTitle]]]
+      : ["g:title", title],
     ["g:description", description],
     ["g:link", link],
     ["g:image_link", `${ORIGIN}/medailles-gravees/${best(front)}`],
@@ -108,11 +111,13 @@ function merchantItem(entry, data = redDingoData) {
   return { sku: entry.sku, fields };
 }
 
+const element = ([tag, value]) => `<${tag}>${Array.isArray(value) ? value.map(element).join("") : xml(value)}</${tag}>`;
+
 function redDingoMerchantFeed(data = redDingoData, items = selection.items) {
   const entries = items.map((entry) => merchantItem(entry, data)).filter(Boolean);
   const body = entries.map(({ fields }) => [
     "    <item>",
-    ...fields.map(([tag, value]) => `      <${tag}>${xml(value)}</${tag}>`),
+    ...fields.map((field) => `      ${element(field)}`),
     `      <g:shipping>${SHIPPING_FR.map(([tag, value]) => `<${tag}>${value}</${tag}>`).join("")}</g:shipping>`,
     `      <g:shipping_handling_business_days>${BUSINESS_DAYS}</g:shipping_handling_business_days>`,
     `      <g:shipping_transit_business_days>${BUSINESS_DAYS}</g:shipping_transit_business_days>`,

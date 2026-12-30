@@ -37,8 +37,17 @@ test("flux Merchant Red Dingo : 50 références attendues, une fois chacune, don
     assert.deepEqual(field(item, "size"), [variant.size.size]);
     assert.deepEqual(field(item, "color"), [variant.colour.label]);
     assert.deepEqual(field(item, "availability"), ["in_stock"]);
-    assert.match(field(item, "title")[0], /^Médaille personnalisée gravée Red Dingo /);
-    assert.ok(field(item, "title")[0].length <= 150);
+    // Les vingt premières gardent leur title ; les trente du lot 8 ont un titre IA en structured_title, sans title.
+    if (index < 20) {
+      assert.match(field(item, "title")[0], /^Médaille personnalisée gravée Red Dingo /);
+      assert.ok(field(item, "title")[0].length <= 150);
+      assert.doesNotMatch(item, /structured_title/);
+    } else {
+      assert.match(entry.aiTitle, /^Médaille gravée Red Dingo /);
+      assert.ok(entry.aiTitle.length <= 150 && entry.aiTitle.endsWith(`taille ${variant.size.size}`), entry.sku);
+      assert.equal(field(item, "title").length, 0);
+      assert.ok(item.includes(`<g:structured_title><g:digital_source_type>trained_algorithmic_media</g:digital_source_type><g:content>${entry.aiTitle}</g:content></g:structured_title>`), entry.sku);
+    }
     assert.deepEqual(field(item, "brand"), ["Red Dingo"]);
     assert.deepEqual(field(item, "condition"), ["new"]);
     assert.deepEqual(field(item, "is_bundle"), ["yes"]);
