@@ -1,12 +1,29 @@
 {
-  "note": "Images complémentaires contrôlées à l'œil, rattachées au fichier de la boutique dont elles montrent exactement le modèle et la taille. Noms : fichiers originaux de la photothèque professionnelle Red Dingo.",
+  "note": "Images complémentaires contrôlées à l'œil, rattachées au fichier de la boutique dont elles montrent exactement le modèle et la taille (ou à la référence, pour une médaille sans dos distinct). Noms : fichiers originaux de la photothèque professionnelle Red Dingo.",
   "gravures": {
     "rd/01-blank-medium.webp": "Engraved-tag-Bella-medium.png",
     "rd/02-fh-zz-me-blank.webp": "Engraved-Tag-2FH-MED-Back.png",
     "rd/02-df-zz-me-blank.webp": "Engraved-Tag-2DF-MED-Back.png",
-    "rd/08-ht-zz-me-blank.webp": "Engraved-Tag-8HT-MED-Back.png"
+    "rd/08-ht-zz-me-blank.webp": "Engraved-Tag-8HT-MED-Back.png",
+    "rd/02-cf-zz-sm-blank.webp": "Engraved-Tag-2CF-SM-Back.png",
+    "rd/02-dh-zz-me-blank.webp": "Engraved-Tag-2DH-MED-Back.png",
+    "rd/08-bn-zz-me-blank.webp": "Engraved-tag-8BN-medium-back.png"
   },
   "situations": {
-    "rd/01-pp-bb.webp": ["01-PP-BB.jpg"]
+    "rd/01-pp-bb.webp": [
+      "01-PP-BB.jpg"
+    ],
+    "rd/0x-uc-aq.webp": [
+      "0X-UC-AQ_Lifestyle2.jpg"
+    ],
+    "rd/0t-ht-zz-me.webp": [
+      "0T-HT-ZZ.jpg"
+    ]
+  },
+  "gravuresParReference": {
+    "02-CH-ZZ-SM": "Engraved-Tag-2CH-SM-Back.png",
+    "02-CL-ZZ-ME": "02-CL-ZZ-ME.png",
+    "02-FI-ZZ-SM": "Engraved-Tag-2FI-SM-Back.png",
+    "03-HT-ZZ-ME": "03-HT-ZZ-ME.png"
   }
 }

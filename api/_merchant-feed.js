@@ -22,7 +22,7 @@ const SHIPPING_FR = [["g:country", "FR"], ["g:price", "0.00 EUR"], ["g:min_handl
 // contredit sur sa valeur par défaut.
 const BUSINESS_DAYS = "M;T;W;R;F";
 
-const hdSizes = new Map([...Object.values(hd.images), ...Object.values(hd.gravures), ...Object.values(hd.situations).flat()]
+const hdSizes = new Map([...[hd.images, hd.gravures, hd.gravuresParReference].flatMap(Object.values), ...Object.values(hd.situations).flat()]
   .map((entry) => [entry.file, { width: entry.w, height: entry.h }]));
 const best = (file) => hd.images[file]?.file || file;
 
@@ -60,9 +60,11 @@ function merchantItem(entry, data = redDingoData) {
   const collection = data.catalogue.collections.find((item) => item.id === model.collection);
   const material = lower(collection.material);
   const back = model.backImages?.[size.size];
-  // Dos vierge puis exemple de gravure de ce même dos.
+  // Vue principale : celle du coloris, sauf vue propre à la taille désignée par la sélection.
+  const front = entry.face || colour.front;
+  // Dos vierge puis exemple de gravure de ce même dos, ou de cette référence pour une médaille sans dos distinct.
   const additional = [...[back, model.sizeImages?.[size.size]]
-    .filter((file) => file && file !== colour.front).map(best), hd.gravures[back]?.file]
+    .filter((file) => file && file !== colour.front && file !== front).map(best), (hd.gravures[back] || hd.gravuresParReference[entry.sku])?.file]
     .filter((file) => file && largeEnough(file));
   const lifestyle = [
     ...(Array.isArray(entry.lifestyleImages) ? entry.lifestyleImages : []),
@@ -83,7 +85,7 @@ function merchantItem(entry, data = redDingoData) {
     ["g:title", title],
     ["g:description", description],
     ["g:link", link],
-    ["g:image_link", `${ORIGIN}/medailles-gravees/${best(colour.front)}`],
+    ["g:image_link", `${ORIGIN}/medailles-gravees/${best(front)}`],
     ...additional.map((file) => ["g:additional_image_link", `${ORIGIN}/medailles-gravees/${file}`]),
     ...lifestyle.map((file) => ["g:lifestyle_image_link", `${ORIGIN}/${file}`]),
     ["g:availability", "in_stock"],

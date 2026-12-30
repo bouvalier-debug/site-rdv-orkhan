@@ -1,5 +1,16 @@
 {
  "images": {
+  "rd/01-bb-db.webp": {
+   "file": "hd/01-bb-db.webp",
+   "w": 1500,
+   "h": 1739,
+   "configurateur": "hd/01-bb-db.webp"
+  },
+  "rd/01-blank-large.webp": {
+   "file": "hd/01-blank-large.webp",
+   "w": 1200,
+   "h": 1200
+  },
   "rd/01-blank-medium.webp": {
    "file": "hd/01-blank-medium.webp",
    "w": 1200,
@@ -16,6 +27,12 @@
    "h": 1739,
    "configurateur": "hd/01-bn-re.webp"
   },
+  "rd/01-bu-pu.webp": {
+   "file": "hd/01-bu-pu.webp",
+   "w": 1500,
+   "h": 1718,
+   "configurateur": "hd/01-bu-pu.webp"
+  },
   "rd/01-cr-pu.webp": {
    "file": "hd/01-cr-pu.webp",
    "w": 1500,
@@ -28,11 +45,53 @@
    "h": 1739,
    "configurateur": "hd/01-dg-lb.webp"
   },
+  "rd/01-dr-re.webp": {
+   "file": "hd/01-dr-re.webp",
+   "w": 1500,
+   "h": 1738,
+   "configurateur": "hd/01-dr-re.webp"
+  },
+  "rd/01-fb-bb.webp": {
+   "file": "hd/01-fb-bb.webp",
+   "w": 1167,
+   "h": 1401,
+   "configurateur": "hd/01-fb-bb.webp"
+  },
+  "rd/01-fi-lb.webp": {
+   "file": "hd/01-fi-lb.webp",
+   "w": 1167,
+   "h": 1401,
+   "configurateur": "hd/01-fi-lb.webp"
+  },
   "rd/01-fm-wt.webp": {
    "file": "hd/01-fm-wt.webp",
    "w": 1500,
    "h": 1739,
    "configurateur": "hd/01-fm-wt.webp"
+  },
+  "rd/01-fr-wt.webp": {
+   "file": "hd/01-fr-wt.webp",
+   "w": 1500,
+   "h": 1735,
+   "configurateur": "hd/01-fr-wt.webp"
+  },
+  "rd/01-fw-ye.webp": {
+   "file": "hd/01-fw-ye.webp",
+   "w": 1500,
+   "h": 1739,
+   "configurateur": "hd/01-fw-ye.webp"
+  },
+  "rd/01-hk-pk.webp": {
+   "file": "hd/01-hk-pk.webp",
+   "w": 1500,
+   "h": 1739,
+   "configurateur": "hd/01-hk-pk.webp"
+  },
+  "rd/01-ht-re.webp": {
+   "file": "hd/01-ht-re.webp",
+   "w": 1500,
+   "h": 1739,
+   "configurateur": "hd/01-ht-re.webp"
   },
   "rd/01-jd-re.webp": {
    "file": "hd/01-jd-re.webp",
@@ -45,6 +104,30 @@
    "w": 1167,
    "h": 1401,
    "configurateur": "hd/01-kt-or.webp"
+  },
+  "rd/01-lb-wt.webp": {
+   "file": "hd/01-lb-wt.webp",
+   "w": 1500,
+   "h": 1738,
+   "configurateur": "hd/01-lb-wt.webp"
+  },
+  "rd/01-mn-db.webp": {
+   "file": "hd/01-mn-db.webp",
+   "w": 1500,
+   "h": 1738,
+   "configurateur": "hd/01-mn-db.webp"
+  },
+  "rd/01-ms-pu.webp": {
+   "file": "hd/01-ms-pu.webp",
+   "w": 1167,
+   "h": 1401,
+   "configurateur": "hd/01-ms-pu.webp"
+  },
+  "rd/01-pa-gr.webp": {
+   "file": "hd/01-pa-gr.webp",
+   "w": 1500,
+   "h": 1739,
+   "configurateur": "hd/01-pa-gr.webp"
   },
   "rd/01-pp-bb.webp": {
    "file": "hd/01-pp-bb.webp",
@@ -64,6 +147,36 @@
    "h": 1739,
    "configurateur": "hd/01-st-db.webp"
   },
+  "rd/02-bn-zz.webp": {
+   "file": "hd/02-bn-zz.webp",
+   "w": 1500,
+   "h": 1001,
+   "configurateur": "hd/02-bn-zz.webp"
+  },
+  "rd/02-cf-zz-sm-blank.webp": {
+   "file": "hd/02-cf-zz-sm-blank.webp",
+   "w": 1500,
+   "h": 1291,
+   "configurateur": "hd/02-cf-zz-sm-blank.webp"
+  },
+  "rd/02-cf-zz.webp": {
+   "file": "hd/02-cf-zz.webp",
+   "w": 1500,
+   "h": 1291,
+   "configurateur": "hd/02-cf-zz.webp"
+  },
+  "rd/02-ch-zz.webp": {
+   "file": "hd/02-ch-zz.webp",
+   "w": 1500,
+   "h": 1440,
+   "configurateur": "hd/02-ch-zz.webp"
+  },
+  "rd/02-cl-zz.webp": {
+   "file": "hd/02-cl-zz.webp",
+   "w": 1500,
+   "h": 1500,
+   "configurateur": "hd/02-cl-zz.webp"
+  },
   "rd/02-df-zz-me-blank.webp": {
    "file": "hd/02-df-zz-me-blank.webp",
    "w": 1500,
@@ -75,6 +188,18 @@
    "w": 1500,
    "h": 1335,
    "configurateur": "hd/02-df-zz.webp"
+  },
+  "rd/02-dh-zz-me-blank.webp": {
+   "file": "hd/02-dh-zz-me-blank.webp",
+   "w": 1500,
+   "h": 1532,
+   "configurateur": "hd/02-dh-zz-me-blank.webp"
+  },
+  "rd/02-dh-zz.webp": {
+   "file": "hd/02-dh-zz.webp",
+   "w": 1500,
+   "h": 1538,
+   "configurateur": "hd/02-dh-zz.webp"
   },
   "rd/02-fh-zz-me-blank.webp": {
    "file": "hd/02-fh-zz-me-blank.webp",
@@ -88,11 +213,23 @@
    "h": 1708,
    "configurateur": "hd/02-fh-zz.webp"
   },
+  "rd/02-fi-zz.webp": {
+   "file": "hd/02-fi-zz.webp",
+   "w": 1500,
+   "h": 880,
+   "configurateur": "hd/02-fi-zz.webp"
+  },
   "rd/02-ht-zz.webp": {
    "file": "hd/02-ht-zz.webp",
    "w": 1500,
    "h": 1526,
    "configurateur": "hd/02-ht-zz.webp"
+  },
+  "rd/02-rt-zz.webp": {
+   "file": "hd/02-rt-zz.webp",
+   "w": 1500,
+   "h": 2453,
+   "configurateur": "hd/02-rt-zz.webp"
   },
   "rd/03-df-zz-me-blank.webp": {
    "file": "hd/03-df-zz-me-blank.webp",
@@ -106,11 +243,41 @@
    "h": 1335,
    "configurateur": "hd/03-df-zz.webp"
   },
+  "rd/03-ht-zz.webp": {
+   "file": "hd/03-ht-zz.webp",
+   "w": 1500,
+   "h": 1521,
+   "configurateur": "hd/03-ht-zz.webp"
+  },
   "rd/04-ch-pk.webp": {
    "file": "hd/04-ch-pk.webp",
    "w": 1405,
    "h": 1364,
    "configurateur": "hd/04-ch-pk.webp"
+  },
+  "rd/08-bn-zz-me-blank.webp": {
+   "file": "hd/08-bn-zz-me-blank.webp",
+   "w": 1500,
+   "h": 965,
+   "configurateur": "hd/08-bn-zz-me-blank.webp"
+  },
+  "rd/08-bn-zz.webp": {
+   "file": "hd/08-bn-zz.webp",
+   "w": 1500,
+   "h": 971,
+   "configurateur": "hd/08-bn-zz.webp"
+  },
+  "rd/08-cl-zz-me-blank.webp": {
+   "file": "hd/08-cl-zz-me-blank.webp",
+   "w": 1500,
+   "h": 1460,
+   "configurateur": "hd/08-cl-zz-me-blank.webp"
+  },
+  "rd/08-cl-zz.webp": {
+   "file": "hd/08-cl-zz.webp",
+   "w": 1500,
+   "h": 1460,
+   "configurateur": "hd/08-cl-zz.webp"
   },
   "rd/08-ht-zz-me-blank.webp": {
    "file": "hd/08-ht-zz-me-blank.webp",
@@ -124,6 +291,12 @@
    "h": 1500,
    "configurateur": "hd/08-ht-zz.webp"
   },
+  "rd/09-bn-rg.webp": {
+   "file": "hd/09-bn-rg.webp",
+   "w": 1476,
+   "h": 1476,
+   "configurateur": "hd/09-bn-rg-cadre.webp"
+  },
   "rd/09-cl-rg.webp": {
    "file": "hd/09-cl-rg.webp",
    "w": 1151,
@@ -136,11 +309,29 @@
    "h": 1163,
    "configurateur": "hd/09-ht-rg-cadre.webp"
   },
+  "rd/09-rt-db.webp": {
+   "file": "hd/09-rt-db.webp",
+   "w": 1498,
+   "h": 1498,
+   "configurateur": "hd/09-rt-db-cadre.webp"
+  },
+  "rd/0t-bn-zz-lg.webp": {
+   "file": "hd/0t-bn-zz-lg.webp",
+   "w": 1500,
+   "h": 1500,
+   "configurateur": "hd/0t-bn-zz-lg-cadre.webp"
+  },
   "rd/0t-cl-zz-me.webp": {
    "file": "hd/0t-cl-zz-me.webp",
    "w": 1049,
    "h": 1049,
    "configurateur": "hd/0t-cl-zz-me-cadre.webp"
+  },
+  "rd/0t-ht-zz-me.webp": {
+   "file": "hd/0t-ht-zz-me.webp",
+   "w": 1063,
+   "h": 1063,
+   "configurateur": "hd/0t-ht-zz-me-cadre.webp"
   },
   "rd/0x-bn-db.webp": {
    "file": "hd/0x-bn-db.webp",
@@ -148,11 +339,29 @@
    "h": 1734,
    "configurateur": "hd/0x-bn-db.webp"
   },
+  "rd/0x-fy-hp.webp": {
+   "file": "hd/0x-fy-hp.webp",
+   "w": 1500,
+   "h": 1734,
+   "configurateur": "hd/0x-fy-hp.webp"
+  },
+  "rd/0x-ht-re.webp": {
+   "file": "hd/0x-ht-re.webp",
+   "w": 1500,
+   "h": 1734,
+   "configurateur": "hd/0x-ht-re.webp"
+  },
   "rd/0x-pp-pu.webp": {
    "file": "hd/0x-pp-pu.webp",
    "w": 1500,
    "h": 1734,
    "configurateur": "hd/0x-pp-pu.webp"
+  },
+  "rd/0x-uc-aq.webp": {
+   "file": "hd/0x-uc-aq.webp",
+   "w": 1500,
+   "h": 1734,
+   "configurateur": "hd/0x-uc-aq.webp"
   }
  },
  "gravures": {
@@ -175,6 +384,43 @@
    "file": "hd/gravure-08-ht-zz-me-blank.webp",
    "w": 1500,
    "h": 1500
+  },
+  "rd/02-cf-zz-sm-blank.webp": {
+   "file": "hd/gravure-02-cf-zz-sm-blank.webp",
+   "w": 1500,
+   "h": 1500
+  },
+  "rd/02-dh-zz-me-blank.webp": {
+   "file": "hd/gravure-02-dh-zz-me-blank.webp",
+   "w": 1500,
+   "h": 1500
+  },
+  "rd/08-bn-zz-me-blank.webp": {
+   "file": "hd/gravure-08-bn-zz-me-blank.webp",
+   "w": 1500,
+   "h": 1500
+  }
+ },
+ "gravuresParReference": {
+  "02-CH-ZZ-SM": {
+   "file": "hd/gravure-02-ch-zz-sm.webp",
+   "w": 1500,
+   "h": 1500
+  },
+  "02-CL-ZZ-ME": {
+   "file": "hd/gravure-02-cl-zz-me.webp",
+   "w": 1200,
+   "h": 1200
+  },
+  "02-FI-ZZ-SM": {
+   "file": "hd/gravure-02-fi-zz-sm.webp",
+   "w": 1500,
+   "h": 1500
+  },
+  "03-HT-ZZ-ME": {
+   "file": "hd/gravure-03-ht-zz-me.webp",
+   "w": 1200,
+   "h": 1200
   }
  },
  "situations": {
@@ -183,6 +429,20 @@
     "file": "hd/situation-01-pp-bb-1.webp",
     "w": 1198,
     "h": 1365
+   }
+  ],
+  "rd/0x-uc-aq.webp": [
+   {
+    "file": "hd/situation-0x-uc-aq-1.webp",
+    "w": 2250,
+    "h": 1500
+   }
+  ],
+  "rd/0t-ht-zz-me.webp": [
+   {
+    "file": "hd/situation-0t-ht-zz-me-1.webp",
+    "w": 2250,
+    "h": 1500
    }
   ]
  }

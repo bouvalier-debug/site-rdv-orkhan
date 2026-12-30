@@ -19,7 +19,8 @@ Le catalogue compte 169 modèles, 10 collections et 1 314 références (modèle 
 TOOLS_DIR=<dossier avec sharp> MEDIAHUB_ZIPS=<dossiers d'archives, séparés par ;> node scripts/build-red-dingo-hd.mjs
 ```
 Une face dont la médaille occupe moins de 75 % de l'image est recadrée autour d'elle, sans rééchantillonnage.
-Les exemples gravés et les mises en situation sont choisis à la main dans `hd-extras.json`, après contrôle visuel. Une image remplacée doit changer de nom : Google relit une adresse inchangée beaucoup plus lentement.
+Les exemples gravés et les mises en situation sont choisis à la main dans `hd-extras.json`, après contrôle visuel. Une médaille sans dos distinct reçoit son exemple par référence (`gravuresParReference`). Dans la sélection, `face` désigne la vue du catalogue propre à une taille.
+Une image remplacée doit changer de nom : Google relit une adresse inchangée beaucoup plus lentement.
 
 ## Régénérer les GIF animés
 Onze GIF illustrent les collections (`medailles-gravees/assets/exemple-*-red-dingo.gif`, avec une image fixe `-fixe.webp` pour la pause). Les cinq d'origine ne sont jamais régénérés. Les six des nouvelles collections sont produits par :
