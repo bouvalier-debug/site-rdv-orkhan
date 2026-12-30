@@ -47,8 +47,15 @@ const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const mm = (value) => String(value).replace(".", ",");
 const euros = (cents) => `${(cents / 100).toFixed(2)} EUR`;
 
+const lines = (count) => `${count} ligne${count > 1 ? "s" : ""}`;
+const facePlace = (label) => (label === "Dos gravé" ? "au dos" : `sur la ${lower(label)}`);
+
 function engravingText(variant) {
   const faces = ["main", "second"].map((key) => variant.faces[key]).filter(Boolean);
+  // Faces de capacités différentes (Diamante) : chacune est annoncée avec la sienne, d'après le catalogue.
+  if (faces.length === 2 && faces[0].maxLines !== faces[1].maxLines) {
+    return `Gravure personnalisée sur les deux faces, jusqu'à ${faces.map((face) => `${lines(face.maxLines)} ${facePlace(face.label)}`).join(" et ")}`;
+  }
   if (faces.length === 2) return `Gravure personnalisée sur les deux faces, jusqu'à ${variant.faces.main.maxLines} lignes par face`;
   return `Gravure personnalisée au dos, jusqu'à ${faces[0].maxLines} lignes`;
 }

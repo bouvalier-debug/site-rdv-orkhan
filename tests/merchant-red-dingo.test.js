@@ -115,3 +115,20 @@ test("vitrine sert le flux en XML sans interroger le Manager", async () => {
   const rewrite = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8")).rewrites.find((r) => r.source === "/merchant/red-dingo-fr.xml");
   assert.equal(rewrite.destination, "/api/vitrine?vue=merchant-red-dingo");
 });
+
+test("flux Merchant : la description annonce la capacité de gravure réelle de chaque face", () => {
+  const list = items(redDingoMerchantFeed());
+  const phrase = (sku) => field(list.find((item) => field(item, "id")[0] === sku), "description")[0].match(/Gravure personnalisée [^.]*?(?=, avec aperçu)/)[0];
+  // Les trois situations : une face, deux faces identiques, deux faces différentes.
+  assert.equal(phrase("01-FM-WT-ME"), "Gravure personnalisée au dos, jusqu'à 5 lignes");
+  assert.equal(phrase("02-HT-ZZ-SM"), "Gravure personnalisée sur les deux faces, jusqu'à 2 lignes par face");
+  assert.equal(phrase("08-BN-ZZ-ME"), "Gravure personnalisée sur les deux faces, jusqu'à 3 lignes au dos et 1 ligne sur la face aux zircons");
+  assert.equal(phrase("08-CL-ZZ-LG"), "Gravure personnalisée sur les deux faces, jusqu'à 6 lignes au dos et 3 lignes sur la face aux zircons");
+  // Les 50 références : les nombres annoncés sont ceux des faces gravables du catalogue.
+  for (const { sku } of selection.items) {
+    const { main, second } = engine.resolveVariant(redDingoData, sku).faces;
+    const expected = !second ? [main.maxLines] : second.maxLines === main.maxLines ? [main.maxLines] : [main.maxLines, second.maxLines];
+    assert.deepEqual([...phrase(sku).matchAll(/(\d+) lignes?/g)].map((m) => Number(m[1])), expected, sku);
+    assert.equal(/les deux faces/.test(phrase(sku)), Boolean(second), sku);
+  }
+});
