@@ -33,8 +33,24 @@ test("images HD : chaque référence du flux a sa face HD, avec le dos et la gra
     if (field(item, "additional_image_link").length + field(item, "lifestyle_image_link").length) twoOrMore += 1;
   }
   // Références dont la face garde au moins 1500 px sur les deux côtés (les faces recadrées descendent en dessous).
-  assert.equal(large, 30);
-  assert.equal(twoOrMore, 40);
+  assert.equal(large, 66);
+  assert.equal(twoOrMore, 79);
+});
+
+test("images HD : un modèle à vues par taille montre, dans le configurateur, la photo HD de la taille sélectionnée", () => {
+  // La règle d'affichage est celle du configurateur lui-même, reprise de son code.
+  const source = configurator.match(/function faceImages\(m, size\) \{[\s\S]*?\n  \}/)[0];
+  let checked = 0;
+  for (const entry of selection.items) {
+    const { model, colour, size } = engine.resolveVariant(redDingoData, entry.sku);
+    if (!model.sizeImages) continue;
+    const faces = new Function("colour", `return ${source}`)(() => colour)(model, size.size);
+    const shown = faces.decorated || faces.main;
+    assert.equal(shown, entry.face || colour.front, `${entry.sku} : le flux et le configurateur montrent la même vue`);
+    assert.ok(hd.images[shown]?.configurateur, `${entry.sku} : ${shown} sans photo HD`);
+    checked += 1;
+  }
+  assert.ok(checked >= 4);
 });
 
 test("images HD : fichiers présents, aucun agrandissement, gravures de taille M jamais proposées à une médaille S", () => {
