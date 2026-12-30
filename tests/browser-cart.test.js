@@ -176,7 +176,7 @@ test("le rendu Animoco masque les options techniques et le numéro de puce", () 
   assert.deepEqual(displayOptionRows({
     productId: "red-dingo:01-BN",
     options: { size: "S", colour: "Black", frontLines: ["NALA"] }
-  }), [["Taille", "S"], ["Couleur", "Black"], ["Gravure recto", "NALA"]]);
+  }), [["Taille", "S"], ["Couleur", "Black"], ["Gravure face principale", "NALA"]]);
 });
 
 test("une indisponibilité Famille bloque le total et le paiement avec le message prévu", () => {

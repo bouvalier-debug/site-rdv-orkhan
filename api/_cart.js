@@ -42,9 +42,15 @@ function validateRedDingo(product, options = {}) {
     if (first.code === "engraving_required") return { error: "red_dingo_engraving_required" };
     return { error: "red_dingo_invalid_engraving" };
   }
+  // Libellés d'affichage, toujours recalculés d'après le catalogue (jamais repris du navigateur). Les valeurs
+  // techniques (colour, frontLines = face principale, backLines = seconde face, sku) restent telles quelles.
+  const { faces } = engraving.resolveVariant(redDingoData, sku);
   return {
     size,
     colour: colour.name,
+    colourLabel: colour.label,
+    frontLabel: faces.main.label,
+    ...(faces.second ? { backLabel: faces.second.label } : {}),
     frontLines,
     backLines,
     sku: result.sku,

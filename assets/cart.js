@@ -456,16 +456,32 @@
 
   function humanizeOption(key) {
     const labels = {
-      size: "Taille", colour: "Couleur", color: "Couleur", frontLines: "Gravure recto",
-      backLines: "Gravure verso", recto: "Gravure recto", verso: "Gravure verso", reference: "Référence",
+      size: "Taille", colour: "Couleur", color: "Couleur", frontLines: "Gravure face principale",
+      backLines: "Gravure seconde face", recto: "Gravure face principale", verso: "Gravure seconde face", reference: "Référence",
       sku: "Référence fabricant", dimension: "Dimensions", font: "Police"
     };
     return labels[key] || key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase());
   }
 
-  function displayOptionRows(item) {
+  // Libellés d'affichage d'une médaille (couleur en français, nom de chaque face) : fournis par le devis du serveur,
+  // jamais affichés comme des options à part. Tant qu'ils manquent, les noms neutres restent.
+  const DISPLAY_KEYS = ["colourLabel", "frontLabel", "backLabel"];
+
+  function displayOptionRows(item, serverOptions) {
     if (item?.productId === "animoco") return [];
-    return optionRows(item?.options).map(([key, value]) => [humanizeOption(key), value]);
+    const labels = serverOptions || {};
+    const faces = { frontLines: labels.frontLabel, recto: labels.frontLabel, backLines: labels.backLabel, verso: labels.backLabel };
+    const options = { ...item?.options };
+    DISPLAY_KEYS.forEach((key) => delete options[key]);
+    Object.keys(faces).forEach((key) => {
+      if (!Array.isArray(options[key])) return;
+      // Une ligne vide voulue reste visible ; une face entièrement vide n'est pas affichée.
+      options[key] = options[key].some((line) => String(line).trim()) ? options[key].map((line) => (String(line).trim() ? line : "[ligne vide]")) : [];
+    });
+    return optionRows(options).map(([key, value]) => [
+      faces[key] || humanizeOption(key),
+      (key === "colour" || key === "color") && labels.colourLabel ? labels.colourLabel : value
+    ]);
   }
 
   // Phase 4 : l'envoi Animoco est réservé à la France ; Red Dingo livre les 27 pays de l'UE choisis dans le formulaire.
@@ -664,6 +680,9 @@
       updateCustomerRequirements();
     }
 
+    // Derniers libellés reçus par ligne : le panier les garde pendant un nouveau calcul du devis.
+    const knownLabels = new Map();
+
     function renderLines(items, quote, state = "pending") {
       linesNode.replaceChildren();
       emptyNode.hidden = items.length > 0;
@@ -685,7 +704,9 @@
         } else title.textContent = lineName;
         info.append(title);
         const optionsList = element(document, "dl", "cart-line__options");
-        displayOptionRows(item).forEach(([label, value]) => {
+        const labelsKey = `${item.lineId}|${item.options?.colour}|${item.options?.size}`;
+        if (serverLine?.options?.colourLabel) knownLabels.set(labelsKey, serverLine.options);
+        displayOptionRows(item, serverLine?.options || knownLabels.get(labelsKey)).forEach(([label, value]) => {
           optionsList.append(element(document, "dt", "", label), element(document, "dd", "", value));
         });
         if (optionsList.children.length) info.append(optionsList);
