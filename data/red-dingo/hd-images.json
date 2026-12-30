@@ -645,11 +645,11 @@
    "h": 1063,
    "configurateur": "hd/0t-ht-zz-me-cadre.webp"
   },
-  "rd/0t-rt-zz-me.webp": {
-   "file": "hd/0t-rt-zz-me.webp",
+  "rd/0t-rt-zz-lg.webp": {
+   "file": "hd/0t-rt-zz-lg.webp",
    "w": 1500,
    "h": 1500,
-   "configurateur": "hd/0t-rt-zz-me-cadre.webp"
+   "configurateur": "hd/0t-rt-zz-lg-cadre.webp"
   },
   "rd/0x-bn-db.webp": {
    "file": "hd/0x-bn-db.webp",
