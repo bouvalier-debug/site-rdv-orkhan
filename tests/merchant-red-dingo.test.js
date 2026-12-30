@@ -14,15 +14,17 @@ const field = (item, tag) => [...item.matchAll(new RegExp(`<g:${tag}>([^<]*)</g:
 const eanValid = (code) => /^\d{13}$/.test(code)
   && (10 - ([...code.slice(0, 12)].reduce((sum, d, i) => sum + Number(d) * (i % 2 ? 3 : 1), 0) % 10)) % 10 === Number(code[12]);
 
-// Les dix références historiques (témoins) restent en tête, inchangées ; les dix du lot 5 les suivent.
+// Les dix références historiques (témoins) restent en tête, inchangées ; les dix du lot 5 puis les trente du lot 8 les suivent.
 const HISTORIC = "01-FM-WT-ME 0X-PP-PU-ME 01-KT-OR-SM 01-JD-RE-ME 02-FH-ZZ-ME 08-HT-ZZ-ME 0T-CL-ZZ-ME 03-DF-ZZ-ME 09-HT-RG-ME 04-CH-PK-SM".split(" ");
 const ADDED = "01-BN-RE-ME 01-PP-BB-SM 01-DG-LB-ME 01-ST-DB-ME 01-CR-PU-SM 0X-BN-DB-ME 02-HT-ZZ-SM 02-DF-ZZ-ME 09-CL-RG-SM 01-RA-WT-ME".split(" ");
 
-test("flux Merchant Red Dingo : 20 références attendues, une fois chacune, données issues du catalogue", () => {
+const LOT8 = "01-BU-PU-ME 01-HK-PK-SM 01-DR-RE-LG 01-FR-WT-LG 01-LB-WT-SM 01-MN-DB-ME 01-PA-GR-ME 01-BB-DB-LG 01-FW-YE-SM 01-HT-RE-ME 0X-FY-HP-ME 0X-HT-RE-LG 0X-UC-AQ-SM 01-FI-LB-SM 01-FB-BB-SM 01-MS-PU-SM 02-BN-ZZ-LG 02-CF-ZZ-SM 02-CH-ZZ-SM 02-CL-ZZ-ME 02-DH-ZZ-ME 02-FI-ZZ-SM 02-RT-ZZ-LG 08-BN-ZZ-ME 08-CL-ZZ-LG 0T-BN-ZZ-LG 0T-HT-ZZ-ME 09-BN-RG-ME 09-RT-DB-LG 03-HT-ZZ-ME".split(" ");
+
+test("flux Merchant Red Dingo : 50 références attendues, une fois chacune, données issues du catalogue", () => {
   const feed = redDingoMerchantFeed();
   const list = items(feed);
-  assert.deepEqual(list.map((item) => field(item, "id")[0]), [...HISTORIC, ...ADDED]);
-  assert.equal(new Set(selection.items.map((entry) => entry.gtin)).size, 20);
+  assert.deepEqual(list.map((item) => field(item, "id")[0]), [...HISTORIC, ...ADDED, ...LOT8]);
+  assert.equal(new Set(selection.items.map((entry) => entry.gtin)).size, 50);
   const collections = new Set();
   for (const [index, item] of list.entries()) {
     const entry = selection.items[index];
@@ -35,8 +37,17 @@ test("flux Merchant Red Dingo : 20 références attendues, une fois chacune, don
     assert.deepEqual(field(item, "size"), [variant.size.size]);
     assert.deepEqual(field(item, "color"), [variant.colour.label]);
     assert.deepEqual(field(item, "availability"), ["in_stock"]);
-    assert.match(field(item, "title")[0], /^Médaille personnalisée gravée Red Dingo /);
-    assert.ok(field(item, "title")[0].length <= 150);
+    // Les vingt premières gardent leur title ; les trente du lot 8 ont un titre IA en structured_title, sans title.
+    if (index < 20) {
+      assert.match(field(item, "title")[0], /^Médaille personnalisée gravée Red Dingo /);
+      assert.ok(field(item, "title")[0].length <= 150);
+      assert.doesNotMatch(item, /structured_title/);
+    } else {
+      assert.match(entry.aiTitle, /^Médaille gravée Red Dingo /);
+      assert.ok(entry.aiTitle.length <= 150 && entry.aiTitle.endsWith(`taille ${variant.size.size}`), entry.sku);
+      assert.equal(field(item, "title").length, 0);
+      assert.ok(item.includes(`<g:structured_title><g:digital_source_type>trained_algorithmic_media</g:digital_source_type><g:content>${entry.aiTitle}</g:content></g:structured_title>`), entry.sku);
+    }
     assert.deepEqual(field(item, "brand"), ["Red Dingo"]);
     assert.deepEqual(field(item, "condition"), ["new"]);
     assert.deepEqual(field(item, "is_bundle"), ["yes"]);
@@ -68,7 +79,7 @@ test("flux Merchant Red Dingo : 20 références attendues, une fois chacune, don
 test("flux Merchant : un seul bloc de livraison par article, France, gratuit, avec les quatre délais (XML brut)", () => {
   const feed = redDingoMerchantFeed();
   const blocks = feed.match(/<g:shipping>[\s\S]*?<\/g:shipping>/g);
-  assert.equal(blocks.length, 20);
+  assert.equal(blocks.length, 50);
   assert.deepEqual([...new Set(blocks)], ["<g:shipping><g:country>FR</g:country><g:price>0.00 EUR</g:price>"
     + "<g:min_handling_time>1</g:min_handling_time><g:max_handling_time>3</g:max_handling_time>"
     + "<g:min_transit_time>5</g:min_transit_time><g:max_transit_time>10</g:max_transit_time></g:shipping>"]);
@@ -87,7 +98,7 @@ test("flux Merchant : une variante devenue indisponible sort seule, les autres r
   size.missing = [...(size.missing || []), "RE"];
   const reduced = items(redDingoMerchantFeed(data));
   assert.deepEqual(reduced, items(redDingoMerchantFeed()).filter((item) => field(item, "id")[0] !== "01-BN-RE-ME"));
-  assert.equal(reduced.length, 19);
+  assert.equal(reduced.length, 49);
 });
 
 test("flux Merchant : une référence absente ou indisponible sort du flux", () => {
@@ -100,7 +111,24 @@ test("vitrine sert le flux en XML sans interroger le Manager", async () => {
   await handler({ method: "GET", query: { vue: "merchant-red-dingo" } }, res, { listCatalogue: async () => { throw new Error("Manager interrogé"); } });
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["Content-Type"], "application/xml; charset=utf-8");
-  assert.equal(items(res.body).length, 20);
+  assert.equal(items(res.body).length, 50);
   const rewrite = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8")).rewrites.find((r) => r.source === "/merchant/red-dingo-fr.xml");
   assert.equal(rewrite.destination, "/api/vitrine?vue=merchant-red-dingo");
+});
+
+test("flux Merchant : la description annonce la capacité de gravure réelle de chaque face", () => {
+  const list = items(redDingoMerchantFeed());
+  const phrase = (sku) => field(list.find((item) => field(item, "id")[0] === sku), "description")[0].match(/Gravure personnalisée [^.]*?(?=, avec aperçu)/)[0];
+  // Les trois situations : une face, deux faces identiques, deux faces différentes.
+  assert.equal(phrase("01-FM-WT-ME"), "Gravure personnalisée au dos, jusqu'à 5 lignes");
+  assert.equal(phrase("02-HT-ZZ-SM"), "Gravure personnalisée sur les deux faces, jusqu'à 2 lignes par face");
+  assert.equal(phrase("08-BN-ZZ-ME"), "Gravure personnalisée sur les deux faces, jusqu'à 3 lignes au dos et 1 ligne sur la face aux zircons");
+  assert.equal(phrase("08-CL-ZZ-LG"), "Gravure personnalisée sur les deux faces, jusqu'à 6 lignes au dos et 3 lignes sur la face aux zircons");
+  // Les 50 références : les nombres annoncés sont ceux des faces gravables du catalogue.
+  for (const { sku } of selection.items) {
+    const { main, second } = engine.resolveVariant(redDingoData, sku).faces;
+    const expected = !second ? [main.maxLines] : second.maxLines === main.maxLines ? [main.maxLines] : [main.maxLines, second.maxLines];
+    assert.deepEqual([...phrase(sku).matchAll(/(\d+) lignes?/g)].map((m) => Number(m[1])), expected, sku);
+    assert.equal(/les deux faces/.test(phrase(sku)), Boolean(second), sku);
+  }
 });

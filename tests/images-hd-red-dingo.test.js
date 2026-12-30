@@ -21,27 +21,32 @@ test("images HD : chaque référence du flux a sa face HD, avec le dos et la gra
   for (const [index, item] of items.entries()) {
     const { sku } = selection.items[index];
     const { model, colour, size } = engine.resolveVariant(redDingoData, sku);
-    const front = hd.images[colour.front];
+    const view = selection.items[index].face || colour.front;
+    const front = hd.images[view];
     assert.deepEqual(field(item, "image_link").map(local), [front.file], sku);
-    assert.ok(front.file.startsWith(`hd/${path.basename(colour.front, ".webp")}`), sku);
+    assert.ok(front.file.startsWith(`hd/${path.basename(view, ".webp")}`), sku);
     if (Math.min(front.w, front.h) >= 1500) large += 1;
     const back = model.backImages?.[size.size];
-    const expected = back ? [hd.images[back].file, ...(hd.gravures[back] ? [hd.gravures[back].file] : [])] : [];
+    const gravure = hd.gravures[back] || hd.gravuresParReference[sku];
+    const expected = [...(back ? [hd.images[back].file] : []), ...(gravure ? [gravure.file] : [])];
     assert.deepEqual(field(item, "additional_image_link").map(local), expected, sku);
     if (field(item, "additional_image_link").length + field(item, "lifestyle_image_link").length) twoOrMore += 1;
   }
-  // Quatre faces recadrées autour de la médaille : 12 restent à 1500 px ou plus sur les deux côtés.
-  assert.equal(large, 12);
-  assert.equal(twoOrMore, 15);
+  // Références dont la face garde au moins 1500 px sur les deux côtés (les faces recadrées descendent en dessous).
+  assert.equal(large, 30);
+  assert.equal(twoOrMore, 40);
 });
 
 test("images HD : fichiers présents, aucun agrandissement, gravures de taille M jamais proposées à une médaille S", () => {
-  const all = [...Object.values(hd.images), ...Object.values(hd.gravures), ...Object.values(hd.situations).flat()];
+  const all = [...Object.values(hd.images), ...Object.values(hd.gravures), ...Object.values(hd.gravuresParReference), ...Object.values(hd.situations).flat()];
   for (const entry of all) {
     for (const file of [entry.file, entry.configurateur].filter(Boolean)) assert.ok(fs.existsSync(path.join(root, "medailles-gravees", file)), file);
     assert.ok(Math.min(entry.w, entry.h) >= 500 && Math.min(entry.w, entry.h) <= 1500, `${entry.file} ${entry.w}x${entry.h}`);
   }
-  for (const back of Object.keys(extras.gravures)) assert.doesNotMatch(back, /small|-sm-/);
+  // Un exemple de gravure ne sert qu'à sa taille : jamais un exemple de taille M sur une médaille S ou L.
+  for (const [back, name] of Object.entries(extras.gravures)) assert.equal(/-SM-|small/i.test(name), /small|-sm-/.test(back), name);
+  for (const [sku, name] of Object.entries(extras.gravuresParReference)) assert.equal(/-SM-/i.test(name), sku.endsWith("-SM"), name);
+  for (const { sku } of selection.items.filter((entry) => entry.sku.endsWith("-LG"))) assert.equal(hd.gravuresParReference[sku], undefined, sku);
 });
 
 test("images HD : les quatre faces à larges marges sont recadrées en carré, sans agrandissement", () => {

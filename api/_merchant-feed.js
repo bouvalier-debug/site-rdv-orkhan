@@ -22,7 +22,7 @@ const SHIPPING_FR = [["g:country", "FR"], ["g:price", "0.00 EUR"], ["g:min_handl
 // contredit sur sa valeur par défaut.
 const BUSINESS_DAYS = "M;T;W;R;F";
 
-const hdSizes = new Map([...Object.values(hd.images), ...Object.values(hd.gravures), ...Object.values(hd.situations).flat()]
+const hdSizes = new Map([...[hd.images, hd.gravures, hd.gravuresParReference].flatMap(Object.values), ...Object.values(hd.situations).flat()]
   .map((entry) => [entry.file, { width: entry.w, height: entry.h }]));
 const best = (file) => hd.images[file]?.file || file;
 
@@ -47,8 +47,15 @@ const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const mm = (value) => String(value).replace(".", ",");
 const euros = (cents) => `${(cents / 100).toFixed(2)} EUR`;
 
+const lines = (count) => `${count} ligne${count > 1 ? "s" : ""}`;
+const facePlace = (label) => (label === "Dos gravé" ? "au dos" : `sur la ${lower(label)}`);
+
 function engravingText(variant) {
   const faces = ["main", "second"].map((key) => variant.faces[key]).filter(Boolean);
+  // Faces de capacités différentes (Diamante) : chacune est annoncée avec la sienne, d'après le catalogue.
+  if (faces.length === 2 && faces[0].maxLines !== faces[1].maxLines) {
+    return `Gravure personnalisée sur les deux faces, jusqu'à ${faces.map((face) => `${lines(face.maxLines)} ${facePlace(face.label)}`).join(" et ")}`;
+  }
   if (faces.length === 2) return `Gravure personnalisée sur les deux faces, jusqu'à ${variant.faces.main.maxLines} lignes par face`;
   return `Gravure personnalisée au dos, jusqu'à ${faces[0].maxLines} lignes`;
 }
@@ -60,9 +67,11 @@ function merchantItem(entry, data = redDingoData) {
   const collection = data.catalogue.collections.find((item) => item.id === model.collection);
   const material = lower(collection.material);
   const back = model.backImages?.[size.size];
-  // Dos vierge puis exemple de gravure de ce même dos.
+  // Vue principale : celle du coloris, sauf vue propre à la taille désignée par la sélection.
+  const front = entry.face || colour.front;
+  // Dos vierge puis exemple de gravure de ce même dos, ou de cette référence pour une médaille sans dos distinct.
   const additional = [...[back, model.sizeImages?.[size.size]]
-    .filter((file) => file && file !== colour.front).map(best), hd.gravures[back]?.file]
+    .filter((file) => file && file !== colour.front && file !== front).map(best), (hd.gravures[back] || hd.gravuresParReference[entry.sku])?.file]
     .filter((file) => file && largeEnough(file));
   const lifestyle = [
     ...(Array.isArray(entry.lifestyleImages) ? entry.lifestyleImages : []),
@@ -80,10 +89,13 @@ function merchantItem(entry, data = redDingoData) {
   const fields = [
     ["g:id", entry.sku],
     ["g:item_group_id", model.reference],
-    ["g:title", title],
+    // Titre rédigé avec une IA générative : Google demande structured_title, sans title (qui l'emporterait).
+    entry.aiTitle
+      ? ["g:structured_title", [["g:digital_source_type", "trained_algorithmic_media"], ["g:content", entry.aiTitle]]]
+      : ["g:title", title],
     ["g:description", description],
     ["g:link", link],
-    ["g:image_link", `${ORIGIN}/medailles-gravees/${best(colour.front)}`],
+    ["g:image_link", `${ORIGIN}/medailles-gravees/${best(front)}`],
     ...additional.map((file) => ["g:additional_image_link", `${ORIGIN}/medailles-gravees/${file}`]),
     ...lifestyle.map((file) => ["g:lifestyle_image_link", `${ORIGIN}/${file}`]),
     ["g:availability", "in_stock"],
@@ -106,11 +118,13 @@ function merchantItem(entry, data = redDingoData) {
   return { sku: entry.sku, fields };
 }
 
+const element = ([tag, value]) => `<${tag}>${Array.isArray(value) ? value.map(element).join("") : xml(value)}</${tag}>`;
+
 function redDingoMerchantFeed(data = redDingoData, items = selection.items) {
   const entries = items.map((entry) => merchantItem(entry, data)).filter(Boolean);
   const body = entries.map(({ fields }) => [
     "    <item>",
-    ...fields.map(([tag, value]) => `      <${tag}>${xml(value)}</${tag}>`),
+    ...fields.map((field) => `      ${element(field)}`),
     `      <g:shipping>${SHIPPING_FR.map(([tag, value]) => `<${tag}>${value}</${tag}>`).join("")}</g:shipping>`,
     `      <g:shipping_handling_business_days>${BUSINESS_DAYS}</g:shipping_handling_business_days>`,
     `      <g:shipping_transit_business_days>${BUSINESS_DAYS}</g:shipping_transit_business_days>`,

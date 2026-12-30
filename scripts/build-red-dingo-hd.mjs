@@ -100,13 +100,15 @@ const backs = new Set();
 for (const sku of skus) {
   const variant = engine.resolveVariant(redDingoData, sku);
   if (!variant) continue;
-  fronts.add(variant.colour.front);
+  // La sélection peut désigner, pour une référence, la vue du catalogue propre à sa taille.
+  const face = selection.items.find((entry) => entry.sku === sku)?.face;
+  fronts.add(face || variant.colour.front);
   const back = variant.model.backImages?.[variant.size.size];
   if (back) backs.add(back);
 }
 
 fs.mkdirSync(OUT, { recursive: true });
-const result = { images: {}, gravures: {}, situations: {} };
+const result = { images: {}, gravures: {}, gravuresParReference: {}, situations: {} };
 for (const file of [...fronts, ...backs].sort()) {
   const base = path.basename(file, ".webp");
   const source = manifest[path.basename(file)]?.source;
@@ -127,6 +129,9 @@ for (const file of [...fronts, ...backs].sort()) {
 }
 for (const [back, name] of Object.entries(extras.gravures)) {
   if (backs.has(back)) result.gravures[back] = await write((await original(name)).buffer, `gravure-${path.basename(back, ".webp")}.webp`);
+}
+for (const [sku, name] of Object.entries(extras.gravuresParReference)) {
+  if (skus.includes(sku)) result.gravuresParReference[sku] = await write((await original(name)).buffer, `gravure-${sku.toLowerCase()}.webp`);
 }
 for (const [front, names] of Object.entries(extras.situations)) {
   if (!fronts.has(front)) continue;
