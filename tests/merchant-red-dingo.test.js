@@ -14,17 +14,20 @@ const field = (item, tag) => [...item.matchAll(new RegExp(`<g:${tag}>([^<]*)</g:
 const eanValid = (code) => /^\d{13}$/.test(code)
   && (10 - ([...code.slice(0, 12)].reduce((sum, d, i) => sum + Number(d) * (i % 2 ? 3 : 1), 0) % 10)) % 10 === Number(code[12]);
 
-// Les dix références historiques (témoins) restent en tête, inchangées ; les dix du lot 5 puis les trente du lot 8 les suivent.
+// Les dix références historiques (témoins) restent en tête, inchangées ; les dix du lot 5 puis les trente du lot 8 et les cinquante du lot 11 les suivent.
 const HISTORIC = "01-FM-WT-ME 0X-PP-PU-ME 01-KT-OR-SM 01-JD-RE-ME 02-FH-ZZ-ME 08-HT-ZZ-ME 0T-CL-ZZ-ME 03-DF-ZZ-ME 09-HT-RG-ME 04-CH-PK-SM".split(" ");
 const ADDED = "01-BN-RE-ME 01-PP-BB-SM 01-DG-LB-ME 01-ST-DB-ME 01-CR-PU-SM 0X-BN-DB-ME 02-HT-ZZ-SM 02-DF-ZZ-ME 09-CL-RG-SM 01-RA-WT-ME".split(" ");
 
 const LOT8 = "01-BU-PU-ME 01-HK-PK-SM 01-DR-RE-LG 01-FR-WT-LG 01-LB-WT-SM 01-MN-DB-ME 01-PA-GR-ME 01-BB-DB-LG 01-FW-YE-SM 01-HT-RE-ME 0X-FY-HP-ME 0X-HT-RE-LG 0X-UC-AQ-SM 01-FI-LB-SM 01-FB-BB-SM 01-MS-PU-SM 02-BN-ZZ-LG 02-CF-ZZ-SM 02-CH-ZZ-SM 02-CL-ZZ-ME 02-DH-ZZ-ME 02-FI-ZZ-SM 02-RT-ZZ-LG 08-BN-ZZ-ME 08-CL-ZZ-LG 0T-BN-ZZ-LG 0T-HT-ZZ-ME 09-BN-RG-ME 09-RT-DB-LG 03-HT-ZZ-ME".split(" ");
+const LOT11 = "08-FI-ZZ-SM 03-CF-ZZ-SM 03-CH-ZZ-SM 03-FI-ZZ-SM 04-FI-BB-SM 01-RU-LB-SM 01-CK-PK-SM 01-PE-WT-SM 01-MK-YE-SM 01-QC-HP-SM 01-DA-YE-SM 01-TH-HP-SM 0X-CC-AQ-SM 01-JB-RE-SM 01-DL-DB-SM 01-CG-GR-LG 01-AN-DB-LG 01-KC-DB-LG 01-LI-WT-LG 01-UK-DB-LG 01-MT-LB-LG 01-XB-BB-LG 01-BO-RE-LG 01-HS-GR-LG 01-ZF-OR-LG 03-BN-ZZ-LG 03-CL-ZZ-LG 04-BN-RE-LG 08-RT-ZZ-LG 0T-RT-ZZ-LG 01-EY-YE-ME 01-CV-GR-ME 01-WA-LB-ME 01-MD-WT-ME 01-SM-YE-ME 01-MO-GR-ME 01-AW-BB-ME 01-MU-PU-ME 01-PC-OR-ME 0X-RY-BB-ME 0X-RS-BB-ME 01-JA-RE-ME 01-JC-RE-ME 08-BI-ZZ-ME 03-DH-ZZ-ME 03-FH-ZZ-ME 03-RT-ZZ-ME 04-CL-DB-ME 04-HT-PK-ME 04-RT-DB-ME".split(" ");
 
-test("flux Merchant Red Dingo : 50 références attendues, une fois chacune, données issues du catalogue", () => {
+test("flux Merchant Red Dingo : 100 références attendues, une fois chacune, données issues du catalogue", () => {
   const feed = redDingoMerchantFeed();
   const list = items(feed);
-  assert.deepEqual(list.map((item) => field(item, "id")[0]), [...HISTORIC, ...ADDED, ...LOT8]);
-  assert.equal(new Set(selection.items.map((entry) => entry.gtin)).size, 50);
+  assert.deepEqual(list.map((item) => field(item, "id")[0]), [...HISTORIC, ...ADDED, ...LOT8, ...LOT11]);
+  assert.equal(new Set(selection.items.map((entry) => entry.gtin)).size, 100);
+  // Le lot 11 n'ajoute que des modèles absents du flux : aucune variante de taille ou de coloris d'un modèle déjà présent.
+  assert.equal(new Set(selection.items.map((entry) => engine.resolveVariant(redDingoData, entry.sku).model.reference)).size, 100);
   const collections = new Set();
   for (const [index, item] of list.entries()) {
     const entry = selection.items[index];
@@ -37,7 +40,7 @@ test("flux Merchant Red Dingo : 50 références attendues, une fois chacune, don
     assert.deepEqual(field(item, "size"), [variant.size.size]);
     assert.deepEqual(field(item, "color"), [variant.colour.label]);
     assert.deepEqual(field(item, "availability"), ["in_stock"]);
-    // Les vingt premières gardent leur title ; les trente du lot 8 ont un titre IA en structured_title, sans title.
+    // Les vingt premières gardent leur title ; celles des lots 8 et 11 ont un titre IA en structured_title, sans title.
     if (index < 20) {
       assert.match(field(item, "title")[0], /^Médaille personnalisée gravée Red Dingo /);
       assert.ok(field(item, "title")[0].length <= 150);
@@ -79,7 +82,7 @@ test("flux Merchant Red Dingo : 50 références attendues, une fois chacune, don
 test("flux Merchant : un seul bloc de livraison par article, France, gratuit, avec les quatre délais (XML brut)", () => {
   const feed = redDingoMerchantFeed();
   const blocks = feed.match(/<g:shipping>[\s\S]*?<\/g:shipping>/g);
-  assert.equal(blocks.length, 50);
+  assert.equal(blocks.length, 100);
   assert.deepEqual([...new Set(blocks)], ["<g:shipping><g:country>FR</g:country><g:price>0.00 EUR</g:price>"
     + "<g:min_handling_time>1</g:min_handling_time><g:max_handling_time>3</g:max_handling_time>"
     + "<g:min_transit_time>5</g:min_transit_time><g:max_transit_time>10</g:max_transit_time></g:shipping>"]);
@@ -98,7 +101,7 @@ test("flux Merchant : une variante devenue indisponible sort seule, les autres r
   size.missing = [...(size.missing || []), "RE"];
   const reduced = items(redDingoMerchantFeed(data));
   assert.deepEqual(reduced, items(redDingoMerchantFeed()).filter((item) => field(item, "id")[0] !== "01-BN-RE-ME"));
-  assert.equal(reduced.length, 49);
+  assert.equal(reduced.length, 99);
 });
 
 test("flux Merchant : une référence absente ou indisponible sort du flux", () => {
@@ -111,7 +114,7 @@ test("vitrine sert le flux en XML sans interroger le Manager", async () => {
   await handler({ method: "GET", query: { vue: "merchant-red-dingo" } }, res, { listCatalogue: async () => { throw new Error("Manager interrogé"); } });
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["Content-Type"], "application/xml; charset=utf-8");
-  assert.equal(items(res.body).length, 50);
+  assert.equal(items(res.body).length, 100);
   const rewrite = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8")).rewrites.find((r) => r.source === "/merchant/red-dingo-fr.xml");
   assert.equal(rewrite.destination, "/api/vitrine?vue=merchant-red-dingo");
 });
@@ -124,7 +127,7 @@ test("flux Merchant : la description annonce la capacité de gravure réelle de 
   assert.equal(phrase("02-HT-ZZ-SM"), "Gravure personnalisée sur les deux faces, jusqu'à 2 lignes par face");
   assert.equal(phrase("08-BN-ZZ-ME"), "Gravure personnalisée sur les deux faces, jusqu'à 3 lignes au dos et 1 ligne sur la face aux zircons");
   assert.equal(phrase("08-CL-ZZ-LG"), "Gravure personnalisée sur les deux faces, jusqu'à 6 lignes au dos et 3 lignes sur la face aux zircons");
-  // Les 50 références : les nombres annoncés sont ceux des faces gravables du catalogue.
+  // Les 100 références : les nombres annoncés sont ceux des faces gravables du catalogue.
   for (const { sku } of selection.items) {
     const { main, second } = engine.resolveVariant(redDingoData, sku).faces;
     const expected = !second ? [main.maxLines] : second.maxLines === main.maxLines ? [main.maxLines] : [main.maxLines, second.maxLines];

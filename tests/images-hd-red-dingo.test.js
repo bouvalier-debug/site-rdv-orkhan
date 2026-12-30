@@ -33,8 +33,8 @@ test("images HD : chaque référence du flux a sa face HD, avec le dos et la gra
     if (field(item, "additional_image_link").length + field(item, "lifestyle_image_link").length) twoOrMore += 1;
   }
   // Références dont la face garde au moins 1500 px sur les deux côtés (les faces recadrées descendent en dessous).
-  assert.equal(large, 30);
-  assert.equal(twoOrMore, 40);
+  assert.equal(large, 66);
+  assert.equal(twoOrMore, 79);
 });
 
 test("images HD : fichiers présents, aucun agrandissement, gravures de taille M jamais proposées à une médaille S", () => {
